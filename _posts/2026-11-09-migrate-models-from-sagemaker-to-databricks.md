@@ -19,6 +19,8 @@ toc: true
 author: henry
 ---
 
+> **New to Databricks?** Take a quick tour of [Databricks Town](/databricks-town/), an interactive map where every sidebar button is a building, so you can see what each one does and how they connect.
+
 The migration usually starts with a cost review.
 
 The data team moved its tables to Databricks a year ago. Pipelines run there, analysts query there, features get built there. But the machine learning models still train and serve on SageMaker. Every night a job copies features out of the lakehouse into S3, so SageMaker can train on them, so its endpoints can answer requests, so the results can be copied back. Two platforms, two permission systems, two bills, and a lot of glue code that breaks on holidays.

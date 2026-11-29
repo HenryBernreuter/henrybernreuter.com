@@ -19,6 +19,8 @@ toc: true
 author: henry
 ---
 
+> **New to Databricks?** Take a quick tour of [Databricks Town](/databricks-town/), an interactive map where every sidebar button is a building, so you can see what each one does and how they connect.
+
 Every company has a version of this problem.
 
 The answers exist. They're in the employee handbook, the policy PDFs, the internal wiki. But nobody reads 400 pages to find out how many vacation days roll over, so they email HR. HR answers the same question for the hundredth time.

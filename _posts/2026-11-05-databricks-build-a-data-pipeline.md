@@ -18,6 +18,8 @@ toc: true
 author: henry
 ---
 
+> **New to Databricks?** Take a quick tour of [Databricks Town](/databricks-town/), an interactive map where every sidebar button is a building, so you can see what each one does and how they connect.
+
 Every data team gets the same request eventually.
 
 Order files are landing in cloud storage. Nobody cleans them. Somebody in sales wants revenue by product, every morning, without asking an engineer. And whatever you build has to keep working when tomorrow's files show up with a missing date field.

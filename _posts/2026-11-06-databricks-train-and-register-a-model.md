@@ -18,6 +18,8 @@ toc: true
 author: henry
 ---
 
+> **New to Databricks?** Take a quick tour of [Databricks Town](/databricks-town/), an interactive map where every sidebar button is a building, so you can see what each one does and how they connect.
+
 Here's a story most data scientists can tell.
 
 You train a model. It's good. You save it as `model_final.pkl`. A month later you retrain it with better features and save `model_final_v2.pkl`. Then a teammate tweaks a parameter and saves `model_final_v2_fixed.pkl`. Six months later production starts making strange predictions, and the only question that matters, *which model is running and what data trained it*, has no answer.

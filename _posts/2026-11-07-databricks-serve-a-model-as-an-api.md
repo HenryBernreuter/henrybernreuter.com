@@ -18,6 +18,8 @@ toc: true
 author: henry
 ---
 
+> **New to Databricks?** Take a quick tour of [Databricks Town](/databricks-town/), an interactive map where every sidebar button is a building, so you can see what each one does and how they connect.
+
 Picture the handoff meeting.
 
 The data science team shows off a fare prediction model. It's accurate, it's tracked, it's registered. The app team nods politely and asks one question: "So what's the URL?"
