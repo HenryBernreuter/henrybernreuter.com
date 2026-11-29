@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Databricks Town Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f2f3f6;--panel:#fff;--ink:#141a26;--muted:#5b6476;--faint:#8b93a4;--line:#e4e7ed;--chip:#eef1f6;
+  --accent:#2f6bff;--accent-ink:#fff;--need:#e39b12;
+  --side:#1b2533;--side-ink:#d5dbe5;--side-faint:#8592a6;--side-hover:#263245;--side-on:#2f3d55;
+  --grass:#e6efdc;--grass-edge:#cfdcc2;--road:#59606d;--road-line:rgba(255,255,255,.75);--water:#bfe0f2;
+  --lbl:#141a26;--halo:rgba(255,255,255,.92);--shadow:rgba(20,30,20,.16);--stroke:rgba(20,26,38,.25);
+  --cap-bg:rgba(15,20,30,.9);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1116;--panel:#171b23;--ink:#e9ecf2;--muted:#a3abba;--faint:#7a8395;--line:#2a303c;--chip:#222835;
+  --accent:#6b93ff;--accent-ink:#0b1020;--need:#f2b33d;
+  --side:#121821;--side-ink:#d5dbe5;--side-faint:#7d8aa0;--side-hover:#1c2533;--side-on:#26324a;
+  --grass:#1d2a1f;--grass-edge:#2a3a2c;--road:#3a404b;--road-line:rgba(255,255,255,.45);--water:#16324a;
+  --lbl:#eef1f6;--halo:rgba(14,17,22,.9);--shadow:rgba(0,0,0,.4);--stroke:rgba(0,0,0,.45);
+  --cap-bg:rgba(0,0,0,.85);
+}}
+:root[data-theme="dark"]{
+  --bg:#0e1116;--panel:#171b23;--ink:#e9ecf2;--muted:#a3abba;--faint:#7a8395;--line:#2a303c;--chip:#222835;
+  --accent:#6b93ff;--accent-ink:#0b1020;--need:#f2b33d;
+  --side:#121821;--side-ink:#d5dbe5;--side-faint:#7d8aa0;--side-hover:#1c2533;--side-on:#26324a;
+  --grass:#1d2a1f;--grass-edge:#2a3a2c;--road:#3a404b;--road-line:rgba(255,255,255,.45);--water:#16324a;
+  --lbl:#eef1f6;--halo:rgba(14,17,22,.9);--shadow:rgba(0,0,0,.4);--stroke:rgba(0,0,0,.45);
+  --cap-bg:rgba(0,0,0,.85);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 360px;gap:14px;padding:14px;max-width:1640px;margin:0 auto;min-height:100vh}
+
+/* sidebar replica */
+.side{background:var(--side);color:var(--side-ink);border-radius:14px;padding:12px 8px;align-self:start;position:sticky;top:14px}
+.side .brand{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--side-faint);padding:4px 10px 10px}
+.side .sec{font-size:11.5px;color:var(--side-faint);padding:14px 10px 4px}
+.side ul{list-style:none;margin:0;padding:0}
+.sb{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:6px 10px;border-radius:7px;font-size:13.5px;cursor:pointer;color:var(--side-ink);text-align:left}
+.sb:hover,.sb.hov{background:var(--side-hover)}
+.sb.on{background:var(--side-on);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--dc)}
+.sb svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.sb .dot{width:7px;height:7px;border-radius:50%;background:var(--dc);margin-left:auto;flex:none;opacity:.9}
+.sb.new{background:#2f6bff;color:#fff;font-weight:600;margin-bottom:8px}
+.sb.new.on{box-shadow:0 0 0 2px #fff inset}
+.side .bottom{border-top:1px solid rgba(255,255,255,.08);margin-top:14px;padding-top:8px}
+
+/* main */
+.main{min-width:0;display:flex;flex-direction:column;gap:12px}
+.head{padding:2px 4px 0}
+.crumb{font-size:11.5px;font-weight:700;letter-spacing:.07em;color:var(--muted);display:flex;gap:10px;align-items:center}
+.crumb .mod{background:var(--ink);color:var(--panel);padding:3px 8px;border-radius:6px}
+h1{font-size:28px;margin:8px 0 0;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14.5px;line-height:1.5;max-width:820px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.mapcard{padding:14px}
+.trips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.trips .lab{font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--faint);margin-right:2px}
+.trip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.trip:hover{background:var(--chip)}
+.trip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mapwrap{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;background:var(--bg);touch-action:none}
+#svg{display:block;width:100%;height:auto;aspect-ratio:1040/600;cursor:grab;user-select:none}
+#svg.drag{cursor:grabbing}
+.mapbtns{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.mbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.mbtn:hover{background:var(--chip)}
+.caption{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:min(640px,92%);background:var(--cap-bg);color:#fff;
+  padding:8px 14px;border-radius:9px;font-size:14px;line-height:1.4;text-align:center;font-weight:500;transition:opacity .25s;pointer-events:none}
+.caption.off{opacity:0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);padding:10px 2px 0}
+.legend .sw{display:inline-block;width:22px;height:0;border-top:3px dashed;vertical-align:middle;margin-right:6px}
+.legend .hint{margin-left:auto;color:var(--faint);font-size:11.5px}
+.tripbar{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip)}
+.tripbar.show{display:flex}
+.tripbar .tt{font-size:13px;font-weight:700;margin-right:auto}
+.tripbar .tt span{color:var(--muted);font-weight:500}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--chip)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+/* info panel */
+.info{align-self:start;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;padding:20px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.dchip{font-size:10.5px;font-weight:800;letter-spacing:.07em;padding:3px 8px;border-radius:6px;color:#fff}
+.schip{font-size:11px;font-weight:600;color:var(--muted);background:var(--chip);padding:3px 8px;border-radius:6px}
+.info h2{font-size:22px;margin:10px 0 2px;letter-spacing:-.01em}
+.info .meta{font-size:14px;color:var(--muted);font-style:italic;margin:0 0 12px}
+.info p{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 12px}
+.info p b{color:var(--ink)}
+.info h5{font-size:10.5px;letter-spacing:.08em;color:var(--faint);margin:16px 0 8px}
+.info ul.when{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.inside{display:flex;flex-wrap:wrap;gap:6px}
+.inside span{font-size:12px;background:var(--chip);border-radius:6px;padding:4px 8px}
+.link{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);background:none;border-radius:10px;padding:9px 11px;margin-bottom:7px;cursor:pointer;font-size:13px;line-height:1.4;color:var(--muted)}
+.link:hover{background:var(--chip)}
+.link b{color:var(--ink);display:block;font-size:13.5px}
+.link .bar{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.tripnote{background:color-mix(in srgb,var(--accent) 10%,transparent);border-left:3px solid var(--accent);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin-bottom:14px}
+.tripnote .k{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--accent);margin-bottom:3px}
+.tip{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--muted);margin-top:14px}
+.tip .k{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--need);margin-bottom:3px}
+.howto li{margin-bottom:8px}
+.dlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dlist button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:none;border-radius:8px;padding:7px 9px;font-size:12.5px;cursor:pointer;text-align:left}
+.dlist button:hover{background:var(--chip)}
+.dlist i{width:10px;height:10px;border-radius:3px;flex:none}
+
+/* svg */
+.ground{fill:var(--grass);stroke:var(--grass-edge);stroke-width:2}
+.water{fill:var(--water)}
+.road{fill:var(--road)}
+.rline{stroke:var(--road-line);stroke-width:1.2;stroke-dasharray:6 7;fill:none}
+.drive{stroke:var(--road);stroke-width:5;stroke-linecap:round;fill:none;opacity:.8}
+.face{stroke:var(--stroke);stroke-width:.8;stroke-linejoin:round}
+.bshadow{fill:var(--shadow)}
+.bld{cursor:pointer;transition:opacity .3s}
+.bld .lift{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.bld:hover .lift,.bld.hov .lift{transform:translateY(-4px)}
+.bld.on .lift{transform:translateY(-9px)}
+.bld.dim{opacity:.35}
+.blabel{font:700 11px Inter,sans-serif;fill:var(--lbl);paint-order:stroke;stroke:var(--halo);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.bld.on .blabel{font-size:13px}
+.dlabel{font:800 10px Inter,sans-serif;letter-spacing:.1em;paint-order:stroke;stroke:var(--halo);stroke-width:3px;pointer-events:none}
+.route{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 8;animation:flow 1s linear infinite;opacity:.9}
+.route.next{stroke:var(--accent)}
+.route.trip{stroke:var(--accent);stroke-width:6;opacity:1}
+.arc{fill:none;stroke:var(--need);stroke-width:2.2;stroke-dasharray:3 5;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-36}}
+.pin{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.tree .t{fill:#5fae5a}.tree .t2{fill:#4b9446}.tree .k{fill:#8a6a48}
+
+@media (max-width:1280px){.app{grid-template-columns:210px minmax(0,1fr)}.info{grid-column:1/-1;position:static;max-height:none}}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);padding:12px 16px}
+  .side{position:static}
+  .side ul{display:flex;flex-wrap:wrap;gap:4px}
+  .side li{flex:0 0 auto}
+  .sb{width:auto;padding:6px 9px;font-size:12.5px}
+  .sb .dot{display:none}
+  .side .sec{padding:8px 4px 4px}
+  .legend .hint{display:none}
+  h1{font-size:23px}
+  .caption{font-size:12.5px;bottom:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" id="side" aria-label="Databricks sidebar replica"></nav>
+
+  <main class="main">
+    <header class="head">
+      <div class="crumb"><span class="mod">MAP 01</span><span>DATABRICKS FOR FIRST-TIMERS</span></div>
+      <h1>Databricks Town</h1>
+      <p class="sub">Every button down the left side is a building in this town. Click one to see what it does, what it needs to work, and which street you usually take next. Or take a trip to follow a whole task from start to finish.</p>
+    </header>
+
+    <section class="card mapcard">
+      <div class="trips" id="trips"><span class="lab">TAKE A TRIP</span></div>
+      <div class="mapwrap">
+        <svg id="svg" viewBox="0 0 1040 600" role="img" aria-label="Isometric town map of the Databricks sidebar">
+          <defs>
+            <marker id="arrowB" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
+          </defs>
+          <g id="world"></g>
+        </svg>
+        <div class="mapbtns"><button class="mbtn" id="whole">Whole town</button></div>
+        <div class="caption off" id="cap"></div>
+      </div>
+      <div class="legend">
+        <span><span class="sw" style="border-color:var(--accent)"></span>street to where you usually go next</span>
+        <span><span class="sw" style="border-color:var(--need)"></span>power line: what it needs to work</span>
+        <span class="hint">drag to pan · scroll to zoom · double-click to reset</span>
+      </div>
+      <div class="tripbar" id="tripbar">
+        <div class="tt" id="tripTitle"></div>
+        <button class="btn" id="tPrev">‹ Stop</button>
+        <button class="btn" id="tPlay">Pause</button>
+        <button class="btn primary" id="tNext">Stop ›</button>
+        <button class="btn" id="tExit">Exit trip</button>
+      </div>
+    </section>
+  </main>
+
+  <aside class="info card" id="info"></aside>
+</div>
+
+<script>
+/* ================= DISTRICTS ================= */
+const D = {
+  home:{name:'HOME BLOCK',c:'#4f7cff',blurb:'Your own stuff: files, notebooks and things you opened recently.'},
+  records:{name:'CITY RECORDS',c:'#13a3a0',blurb:'Where every table is filed, with who owns it and who can read it.'},
+  power:{name:'POWER PLANT',c:'#f0a020',blurb:'The machines that do the work. Nothing runs without electricity from here.'},
+  sql:{name:'SQL STREET',c:'#ea6a2e',blurb:'Ask questions with SQL, save them, chart them and get alerts.'},
+  factory:{name:'FACTORY ROW',c:'#d9474d',blurb:'Automated work that runs on a schedule while you sleep.'},
+  lab:{name:'THE LAB',c:'#7c5cff',blurb:'Machine learning: train models, compare them, publish the winner.'},
+  harbor:{name:'THE HARBOR',c:'#0ea5e9',blurb:'Where outside data and outside tools come into town.'},
+  gate:{name:'TOWN GATE',c:'#8b93a4',blurb:'Signs that control the sidebar itself.'},
+};
+
+/* ================= ICONS (16px line icons) ================= */
+const ICON = {
+  new:'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5.5v5M5.5 8h5',
+  workspace:'M2 4.5h4l1.5 1.5H14v6.5H2z',
+  data:'M3 4c0-1.1 2.2-2 5-2s5 .9 5 2v8c0 1.1-2.2 2-5 2s-5-.9-5-2zM3 4c0 1.1 2.2 2 5 2s5-.9 5-2M3 8c0 1.1 2.2 2 5 2s5-.9 5-2',
+  workflows:'M2.5 3h4v3h-4zM9.5 10h4v3h-4zM4.5 6v5.5h5',
+  recent:'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5v3l2.2 1.4',
+  compute:'M4.5 6.5a3 3 0 0 1 5.8-1A2.6 2.6 0 0 1 11.5 11H4.5a2.3 2.3 0 0 1 0-4.5z',
+  sqleditor:'M2 3h12v10H2zM4.5 6.5 6.5 8l-2 1.5M8 10h3.5',
+  queries:'M4 2h5l3 3v9H4zM9 2v3h3M6 9.5l1.2 1.2L10 8',
+  dashboards:'M2 2h5v5H2zM9 2h5v3H9zM9 7h5v7H9zM2 9h5v5H2z',
+  alerts:'M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14h3',
+  qhistory:'M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5V5H5M8 5v3l2 1.2',
+  dlt:'M3 13c2 0 2-4 4-4s2-3 4-3M3 13a1 1 0 1 0 0 .1M11 6a1.5 1.5 0 1 0 0 .1M7 9a1.2 1.2 0 1 0 0 .1M13 3l-2 3',
+  experiments:'M6 2h4M7 2v4l-4 7.5h10L9 6V2M5 10h6',
+  featurestore:'M2 3h12M2 8h12M2 13h12M4 3v10M12 3v10',
+  models:'M8 2l5 3v6l-5 3-5-3V5zM3 5l5 3 5-3M8 8v6',
+  serving:'M8 9.5a1.5 1.5 0 1 0 0-.1M5 12a4.5 4.5 0 0 1 0-6M11 6a4.5 4.5 0 0 1 0 6M3 14a7.5 7.5 0 0 1 0-10M13 4a7.5 7.5 0 0 1 0 10',
+  marketplace:'M2 6l1.5-3.5h9L14 6v1a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0zM3 9v5h10V9',
+  partnerconnect:'M7 9a3 3 0 0 0 4 0l2-2a3 3 0 0 0-4-4l-1 1M9 7a3 3 0 0 0-4 0L3 9a3 3 0 0 0 4 4l1-1',
+  menuoptions:'M2 3h12v10H2zM6 3v10',
+};
+
+/* ================= BUILDINGS (one per sidebar button) ================= */
+/* x,y = grid centre; w = footprint (tiles); h = height (px); door = road point */
+const B = [
+ {id:'new',label:'New',sec:'top',d:'home',x:5,y:5,w:1.4,h:44,door:[5,3],roof:'flag',
+  meta:'Town Hall front desk',
+  does:'A shortcut menu for <b>creating anything</b>: a notebook, a query, a dashboard, a cluster, a job, or a table from a file you upload. It drops the new thing into the right building for you.',
+  when:['You know what you want to make but not where it lives','You want to upload a CSV and turn it into a table'],
+  inside:['Notebook','Query','Dashboard','Alert','Cluster','SQL warehouse','Job','Pipeline','Add data / upload','Experiment'],
+  needs:[],
+  next:[['workspace','New notebooks are saved in your Workspace folder'],['sqleditor','A new query opens in the SQL Editor'],['compute','A new cluster is built at the Power Plant']]},
+ {id:'workspace',label:'Workspace',sec:'main',d:'home',x:6.6,y:5,w:1.2,h:58,door:[8,5],
+  meta:'Your house, plus the shared office building',
+  does:'A <b>file system for your work</b>: notebooks, folders, files and Git folders. You have a private <b>Home</b> folder, there is a <b>Shared</b> folder for the team, and <b>Users</b> lets you browse other people\'s folders.',
+  when:['Find, open or organize a notebook','Share a notebook with a teammate','Connect a Git repository (Git folders, called Repos in older versions)'],
+  inside:['Home folder','Shared','Users','Notebooks','Files','Git folders / Repos','Libraries'],
+  needs:[['compute','A notebook can only run once it is attached to a cluster']],
+  next:[['workflows','Schedule a finished notebook to run on its own'],['data','Look up the tables your notebook reads']]},
+ {id:'data',label:'Data',sec:'main',d:'records',x:10.5,y:5.5,w:2.2,h:66,door:[8,6],roof:'dome',
+  meta:'City Records: the library of every table',
+  does:'<b>Catalog Explorer</b>: browse every table, view and file volume you are allowed to see. Things are filed three levels deep, <b>catalog → schema → table</b>, much like building → floor → shelf. Click a table to see its columns, sample rows, owner, permissions and lineage (where it came from and what uses it). Newer versions call this button <b>Catalog</b>.',
+  when:['Find a table and check what columns it has','See who owns a table, or grant someone access','Trace where a number came from (lineage)'],
+  inside:['Catalogs','Schemas (databases)','Tables & views','Volumes (files)','Sample data','Permissions','Lineage'],
+  needs:[['compute','Previewing sample rows needs a running SQL warehouse']],
+  next:[['sqleditor','Click "Query" on a table to open it in the SQL Editor'],['workspace','Or read it from a notebook']]},
+ {id:'workflows',label:'Workflows',sec:'main',d:'factory',x:5.5,y:14.8,w:2,h:48,door:[5,13],roof:'saw',
+  meta:'The factory with a time clock',
+  does:'<b>Jobs</b>: run notebooks, scripts, SQL or pipelines automatically, on a schedule or when a file arrives. A job can be a chain of tasks (do A, then B and C, then D), with retries and an email if something fails. Newer versions call this <b>Jobs & Pipelines</b>.',
+  when:['Something should run every night without you','Several steps must run in a fixed order','You want an email when a run fails'],
+  inside:['Jobs','Tasks (step chain)','Schedules & triggers','Job runs history','Failure notifications'],
+  needs:[['compute','Each run spins up a job cluster from the Power Plant'],['workspace','The notebook it runs lives in the Workspace']],
+  next:[['dlt','For table-to-table pipelines, use Delta Live Tables'],['alerts','Watch the results with an alert']]},
+ {id:'recent',label:'Recent',sec:'main',d:'home',x:5.8,y:6.8,w:1.1,h:26,door:[6,8],
+  meta:'Your front porch: whatever you touched lately',
+  does:'A <b>list of the notebooks, queries, dashboards and tables you opened recently</b>, newest first. It doesn\'t store anything itself. It just points back to where things live.',
+  when:['Get back to what you were working on yesterday','Find something without remembering which folder it is in'],
+  inside:['Recent notebooks','Recent queries','Recent dashboards','Recent tables'],
+  needs:[],
+  next:[['workspace','Notebooks open from their Workspace folder'],['queries','Queries open from the saved Queries list']]},
+ {id:'compute',label:'Compute',sec:'main',d:'power',x:5.5,y:10.5,w:2.2,h:52,door:[8,10],roof:'chimney',
+  meta:'The power plant (and where the bill comes from)',
+  does:'Where you <b>create, start, stop and size the machines</b> that do the work. <b>All-purpose clusters</b> power notebooks while you work, <b>job clusters</b> power scheduled jobs, and <b>SQL warehouses</b> (a tab in this version) power SQL queries and dashboards.',
+  when:['Your notebook says "no cluster attached"','A query is waiting for a warehouse to start','You want to shut things off to save money'],
+  inside:['All-purpose clusters','Job compute','SQL warehouses','Pools','Policies'],
+  needs:[],
+  next:[['workspace','Attach a cluster to a notebook'],['sqleditor','Pick a SQL warehouse in the editor']],
+  tip:'Set <b>auto-termination</b> on every cluster (for example, 30 minutes idle). A forgotten cluster is the most common surprise bill.'},
+ {id:'sqleditor',label:'SQL Editor',sec:'sql',d:'sql',x:9.6,y:9.6,w:1.3,h:36,door:[10,8],
+  meta:'The cafe kitchen: write SQL here',
+  does:'Type <b>SQL against any table</b> you can see, run it, look at the results grid and make a quick chart. A schema browser on the side lists tables and columns so you don\'t have to memorize them.',
+  when:['Answer a question with data ("how many orders last week?")','Explore a table before building something bigger'],
+  inside:['Query tabs','Schema browser','Results grid','Visualizations','Warehouse picker'],
+  needs:[['compute','Every query runs on a SQL warehouse'],['data','It reads tables filed in City Records']],
+  next:[['queries','Save it so you can reuse it'],['dashboards','Put its chart on a dashboard']]},
+ {id:'queries',label:'Queries',sec:'sql',d:'sql',x:11.5,y:9.6,w:1.3,h:30,door:[12,8],
+  meta:'The recipe box',
+  does:'Every <b>saved query</b>, yours and the ones shared with you. Search, open, share, or set a query to refresh on a schedule.',
+  when:['Reuse a query instead of rewriting it','Share a query with a teammate'],
+  inside:['My queries','Shared queries','Favorites','Refresh schedules'],
+  needs:[['sqleditor','Queries are written and saved in the SQL Editor']],
+  next:[['dashboards','Charts from saved queries go on dashboards'],['alerts','Alerts watch a saved query']]},
+ {id:'dashboards',label:'Dashboards',sec:'sql',d:'sql',x:9.6,y:11.5,w:1.3,h:40,door:[9,13],
+  meta:'The cafe display window',
+  does:'Arrange <b>charts and numbers from queries on one page</b> that other people can open without writing SQL. Dashboards can refresh on a schedule and be shared or emailed. Newer versions rebuilt these as AI/BI dashboards.',
+  when:['Show results to people who will never open the SQL Editor','Put a weekly report on autopilot'],
+  inside:['Charts','Counters','Filters','Refresh schedule','Sharing'],
+  needs:[['queries','Each chart comes from a query'],['compute','Refreshing runs on a SQL warehouse']],
+  next:[['alerts','Get notified when a number on it crosses a line']]},
+ {id:'alerts',label:'Alerts',sec:'sql',d:'sql',x:11.5,y:11.5,w:1.3,h:28,door:[13,12],roof:'bell',
+  meta:'The smoke detector',
+  does:'Runs a <b>saved query on a schedule</b> and <b>notifies you</b> (email, Slack and others) when a value crosses a threshold you set. For example: "tell me if yesterday\'s orders drop below 100."',
+  when:['You want to know about a problem before someone asks you','A number needs watching every day'],
+  inside:['Condition (value > / < threshold)','Schedule','Destinations (email, Slack…)'],
+  needs:[['queries','An alert watches a saved query'],['compute','Each check runs on a SQL warehouse']],
+  next:[['qhistory','See exactly what ran and when']]},
+ {id:'qhistory',label:'Query History',sec:'sql',d:'sql',x:14.8,y:10.5,w:1.3,h:32,door:[13,10],
+  meta:'The receipt drawer',
+  does:'A log of <b>every SQL statement run on your warehouses</b>: who ran it, when, how long it took, how much data it read, and any error. Click one to open its <b>query profile</b> and see why it was slow.',
+  when:['"Why was my query so slow?"','"What exactly did that dashboard run at 6am?"','Find the query that failed'],
+  inside:['Who / when / duration','Rows & bytes read','Errors','Query profile'],
+  needs:[['compute','Only shows queries that ran on SQL warehouses']],
+  next:[['sqleditor','Open the query and tune it']]},
+ {id:'dlt',label:'Delta Live Tables',sec:'de',d:'factory',x:10.5,y:14.8,w:2,h:42,door:[11,13],roof:'saw',
+  meta:'The automated assembly line',
+  does:'Declare <b>tables and how each one is built from the last</b>, in SQL or Python. Databricks works out the order, runs them, retries failures and enforces <b>data quality rules</b> (expectations). The classic pattern is raw → cleaned → summarized, often called bronze → silver → gold. Newer versions call this Lakeflow Declarative Pipelines.',
+  when:['Build a pipeline that cleans raw data into report-ready tables','Block bad rows with quality rules'],
+  inside:['Pipelines','Pipeline graph','Expectations (quality rules)','Bronze / silver / gold tables','Event log'],
+  needs:[['workspace','The pipeline code lives in notebooks or files'],['compute','It runs on its own pipeline cluster']],
+  next:[['data','The finished tables appear in City Records'],['workflows','Schedule the pipeline as part of a job']]},
+ {id:'experiments',label:'Experiments',sec:'ml',d:'lab',x:14.8,y:1.4,w:1.4,h:40,door:[13,1],roof:'dome',
+  meta:'The lab bench notebook',
+  does:'<b>MLflow experiments</b>: every model training run is logged with its settings, scores, charts and the model file, so you can line runs up side by side and pick the best. <b>AutoML</b> (on the home page) creates an experiment for you automatically.',
+  when:['Train a few models and compare which one did best','Prove later exactly how a model was trained'],
+  inside:['Runs','Parameters','Metrics','Charts','Artifacts (model files)','AutoML'],
+  needs:[['workspace','Training code runs from a notebook'],['compute','Training runs on a cluster']],
+  next:[['models','Register the winning run as a model']]},
+ {id:'featurestore',label:'Feature Store',sec:'ml',d:'lab',x:14.8,y:5,w:1.2,h:34,door:[13,5],
+  meta:'The ingredient pantry',
+  does:'A catalog of <b>reusable model inputs</b> (features), such as "customer purchases in the last 30 days". Each one is computed once and shared, so every model uses the same recipe at training time and prediction time.',
+  when:['Several models need the same inputs','You want training and live predictions to use identical calculations'],
+  inside:['Feature tables','Feature lookups','Who uses each feature'],
+  needs:[['data','Features are built from tables in City Records'],['compute','Computing features needs a cluster']],
+  next:[['experiments','Train models using these features']]},
+ {id:'models',label:'Models',sec:'ml',d:'lab',x:14.8,y:6.8,w:1.1,h:46,door:[13,7],
+  meta:'The trophy shelf (model registry)',
+  does:'<b>Registered models with numbered versions</b>. Mark which version is the official one (older versions used stages like Staging/Production, newer ones use aliases like "champion"), and see who approved what.',
+  when:['Decide which trained model is the official one','Roll back to an earlier model version'],
+  inside:['Registered models','Versions','Stages / aliases','Lineage to the training run'],
+  needs:[['experiments','A model version comes from an experiment run']],
+  next:[['serving','Publish the official version as a live endpoint']]},
+ {id:'serving',label:'Serving',sec:'ml',d:'lab',x:10.5,y:1.4,w:1.4,h:36,door:[10,3],roof:'antenna',
+  meta:'The drive-thru window',
+  does:'<b>Model Serving</b> turns a registered model into a <b>web endpoint</b> that apps can call for live predictions. It scales up and down automatically. It can also serve large language models.',
+  when:['An app or website needs a prediction in real time','Expose a model to another team through an API'],
+  inside:['Endpoints','Traffic & scaling','Request logs','Foundation models'],
+  needs:[['models','It serves a registered model version']],
+  next:[]},
+ {id:'marketplace',label:'Marketplace',sec:'bottom',d:'harbor',x:1.3,y:1.4,w:1.6,h:34,door:[3,1],roof:'awning',
+  meta:'The import market at the harbor',
+  does:'Get <b>datasets, notebooks and models shared by outside providers</b>, some free and some paid. What you add shows up in your catalog as if it lived in town, without anyone copying files around.',
+  when:['You need outside data (weather, demographics, holidays…)','You want a starter notebook or sample dataset'],
+  inside:['Datasets','Notebooks','Models','Providers'],
+  needs:[],
+  next:[['data','Imported data appears in City Records']]},
+ {id:'partnerconnect',label:'Partner Connect',sec:'bottom',d:'harbor',x:1.3,y:5.5,w:1.4,h:30,door:[3,5],roof:'crane',
+  meta:'The shipping dock for outside tools',
+  does:'<b>One-click connections to outside tools</b>: data loaders, BI tools like Power BI or Tableau, transformation tools like dbt. It sets up the compute and access for the tool, so you skip the manual wiring.',
+  when:['Connect a reporting tool to your tables','Hook up a tool that copies data in from other systems'],
+  inside:['Ingestion tools','BI / reporting tools','Transformation tools','Data quality tools'],
+  needs:[['compute','Partners connect through a SQL warehouse or cluster']],
+  next:[['data','Data loaded by partners lands in City Records']]},
+ {id:'menuoptions',label:'Menu options',sec:'bottom',d:'gate',x:5.5,y:1.3,w:0.8,h:20,door:[6,3],roof:'sign',
+  meta:'The signpost at the town gate',
+  does:'<b>Not a destination.</b> It controls how this sidebar behaves, for example collapsing it so you have more room. Nothing about your data changes here.',
+  when:['The sidebar is taking up too much space'],
+  inside:['Sidebar display options'],
+  needs:[],
+  next:[]},
+];
+const BY = Object.fromEntries(B.map(b=>[b.id,b]));
+const SECTIONS = [['top',null],['main',null],['sql','SQL'],['de','Data Engineering'],['ml','Machine Learning'],['bottom',null]];
+
+/* ================= TRIPS ================= */
+const TRIPS = [
+  {name:'Look at a table',stops:[
+    ['data','Start at City Records. Click through catalog → schema → table to find it.'],
+    ['compute','To preview sample rows, a SQL warehouse at the Power Plant must be running.'],
+    ['sqleditor','Click "Query" on the table and it opens on SQL Street, ready to ask questions.']]},
+  {name:'Answer a question with SQL',stops:[
+    ['sqleditor','Write your SQL in the editor and pick a warehouse.'],
+    ['compute','The warehouse does the actual work. It may take a minute to start.'],
+    ['queries','Save the query to the recipe box so you never retype it.'],
+    ['qhistory','Slow? Query History shows how long it took and why.']]},
+  {name:'Dashboard + alert',stops:[
+    ['queries','Start with a saved query.'],
+    ['dashboards','Add its chart to a dashboard and share it.'],
+    ['alerts','Add an alert so you hear about it when the number goes wrong.']]},
+  {name:'Run a notebook every night',stops:[
+    ['new','Use New → Notebook at the Town Hall desk.'],
+    ['workspace','It is saved in your Home folder in the Workspace.'],
+    ['compute','Attach a cluster so the notebook has power to run.'],
+    ['workflows','Turn it into a job with a nightly schedule. Done, it runs while you sleep.']]},
+  {name:'Build a data pipeline',stops:[
+    ['workspace','Write the table definitions in a notebook.'],
+    ['dlt','Create a Delta Live Tables pipeline that points at that notebook.'],
+    ['compute','The pipeline gets its own cluster from the Power Plant.'],
+    ['data','The finished bronze, silver and gold tables appear in City Records.'],
+    ['workflows','Schedule the pipeline so it keeps the tables fresh.']]},
+  {name:'Train & ship a model',stops:[
+    ['data','Find the tables you will learn from.'],
+    ['featurestore','Turn useful columns into shared features.'],
+    ['experiments','Train several models. Every run is logged so you can compare.'],
+    ['models','Register the winner and mark it as the official version.'],
+    ['serving','Publish it as an endpoint that apps can call.']]},
+  {name:'Bring in outside data',stops:[
+    ['marketplace','Pick a dataset someone else shares.'],
+    ['partnerconnect','Or connect a loader tool that copies data in from your other systems.'],
+    ['data','Either way, it ends up filed in City Records, ready to query.']]},
+];
+
+/* ================= GEOMETRY ================= */
+const TW=56, TH=28, OX=540, OY=118, ROADS=[3,8,13], N=16;
+const pr=(x,y)=>[(x-y)*TW/2+OX,(x+y)*TH/2+OY];
+const pts=a=>a.map(p=>pr(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ');
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const $=id=>document.getElementById(id);
+function mix(h1,h2,t){const a=parseInt(h1.slice(1),16),b=parseInt(h2.slice(1),16);
+  const r=Math.round(((a>>16)&255)*(1-t)+((b>>16)&255)*t),g=Math.round(((a>>8)&255)*(1-t)+((b>>8)&255)*t),bl=Math.round((a&255)*(1-t)+(b&255)*t);
+  return '#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1)}
+
+/* road graph */
+const isRoad=(x,y)=>x>=0&&y>=0&&x<=N&&y<=N&&(ROADS.includes(x)||ROADS.includes(y));
+function bfs(a,b){
+  const k=p=>p[0]+','+p[1], prev={}, q=[a]; prev[k(a)]=null;
+  while(q.length){const c=q.shift(); if(c[0]===b[0]&&c[1]===b[1])break;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=[c[0]+dx,c[1]+dy];if(isRoad(n[0],n[1])&&!(k(n) in prev)){prev[k(n)]=c;q.push(n)}}}
+  const out=[];let c=b;while(c){out.unshift(c);c=prev[k(c)]}return out;
+}
+function inner(b){const [dx,dy]=b.door; return ROADS.includes(dy)&&!ROADS.includes(dx)?[dx,b.y]:[b.x,dy]}
+function routeBetween(a,b){return [inner(a),...bfs(a.door,b.door),inner(b)]}
+function topPoint(b){const [sx,sy]=pr(b.x,b.y);return [sx,sy-b.h-8]}
+
+/* ================= DRAW TOWN ================= */
+const world=$('world'); let layers={}, bEls={};
+function drawTown(){
+  world.innerHTML='';
+  const L=n=>layers[n]=el('g',{},world);
+  L('ground');L('roads');L('dl');L('routes');L('bld');L('arcs');L('car');L('pins');
+  el('polygon',{class:'water',points:pts([[-2.6,-0.6],[-0.5,-0.6],[-0.5,8.6],[-2.6,8.6]])},layers.ground);
+  el('polygon',{class:'ground',points:pts([[-0.5,-0.6],[16.6,-0.6],[16.6,16.6],[-0.5,16.6]])},layers.ground);
+  // district patches
+  const patch=(d,x0,y0,x1,y1)=>el('polygon',{points:pts([[x0,y0],[x1,y0],[x1,y1],[x0,y1]]),fill:D[d].c,opacity:.13},layers.ground);
+  patch('home',3.45,3.45,7.55,7.55);patch('records',8.45,3.45,12.55,7.55);patch('power',3.45,8.45,7.55,12.55);
+  patch('sql',8.45,8.45,12.55,12.55);patch('sql',13.45,8.45,16.4,12.55);patch('factory',3.45,13.45,12.55,16.4);
+  patch('lab',8.45,-0.4,12.55,2.55);patch('lab',13.45,-0.4,16.4,7.55);patch('harbor',-0.4,-0.4,2.55,7.55);patch('gate',3.45,-0.4,7.55,2.55);
+  // trees in parks
+  const trees=[[1,9.5],[1.8,11],[0.8,12],[1.5,14.5],[0.7,15.6],[2,16],[14.5,14.2],[15.6,15],[14.2,15.8],[15.8,13.8],[4,1.8],[7,0.6],[7.1,2],[12.2,13.9],[8.9,15.9],[3.9,7.2],[12,7.1],[3.9,12.1],[7.2,12.2]];
+  // roads
+  ROADS.forEach(r=>{
+    el('polygon',{class:'road',points:pts([[r-.33,-0.5],[r+.33,-0.5],[r+.33,16.5],[r-.33,16.5]])},layers.roads);
+    el('polygon',{class:'road',points:pts([[-0.5,r-.33],[16.5,r-.33],[16.5,r+.33],[-0.5,r+.33]])},layers.roads);
+  });
+  ROADS.forEach(r=>{
+    const a=pr(r,-0.5),b=pr(r,16.5),c=pr(-0.5,r),d=pr(16.5,r);
+    el('line',{class:'rline',x1:a[0],y1:a[1],x2:b[0],y2:b[1]},layers.roads);
+    el('line',{class:'rline',x1:c[0],y1:c[1],x2:d[0],y2:d[1]},layers.roads);
+  });
+  // driveways
+  B.forEach(b=>{const i=inner(b),d=pr(b.door[0],b.door[1]),s=pr(i[0],i[1]);el('line',{class:'drive',x1:s[0],y1:s[1],x2:d[0],y2:d[1]},layers.roads)});
+  // buildings + trees, painter order
+  const items=[...B.map(b=>({k:b.x+b.y+b.w/2,b})),...trees.map(t=>({k:t[0]+t[1],t}))].sort((p,q)=>p.k-q.k);
+  items.forEach(it=>it.b?drawBuilding(it.b):drawTree(it.t));
+  // district labels
+  const dl=(d,x,y)=>{const [sx,sy]=pr(x,y);const t=el('text',{class:'dlabel',x:sx,y:sy+4,'text-anchor':'middle',fill:D[d].c},layers.dl);t.textContent=D[d].name};
+  dl('home',7.0,7.0);dl('records',12.0,7.0);dl('power',7.0,12.0);dl('sql',15.7,12.0);dl('factory',12.0,16.0);dl('lab',15.8,7.2);dl('harbor',0.4,7.2);dl('gate',4.0,0.1);
+}
+function drawTree(t){
+  const g=el('g',{class:'tree'},layers.bld),[x,y]=pr(t[0],t[1]);
+  el('ellipse',{class:'bshadow',cx:x,cy:y+2,rx:9,ry:4},g);
+  el('rect',{class:'k',x:x-1.5,y:y-8,width:3,height:9},g);
+  el('circle',{class:'t2',cx:x,cy:y-15,r:9},g);
+  el('circle',{class:'t',cx:x-2,cy:y-17,r:6.5},g);
+}
+function drawBuilding(b){
+  const c=D[b.d].c, top=mix(c,'#ffffff',.5), left=c, right=mix(c,'#000000',.22);
+  const g=el('g',{class:'bld','data-id':b.id,tabindex:0,role:'button','aria-label':b.label},layers.bld);
+  const h=b.w/2, x=b.x, y=b.y, H=b.h;
+  const P=(gx,gy,up=0)=>{const [sx,sy]=pr(gx,gy);return [sx,sy-up]};
+  const poly=(arr,fill,cls='face')=>el('polygon',{class:cls,fill,points:arr.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')},lift);
+  el('polygon',{class:'bshadow',points:pts([[x-h,y-h],[x+h+.25,y-h],[x+h+.25,y+h+.25],[x-h,y+h+.25]])},g);
+  const lift=el('g',{class:'lift'},g);
+  const A=[x-h,y+h],Bc=[x+h,y+h],C=[x+h,y-h],Dd=[x-h,y-h];
+  poly([P(...A,H),P(...Bc,H),P(...Bc),P(...A)],left);
+  poly([P(...Bc,H),P(...C,H),P(...C),P(...Bc)],right);
+  poly([P(...Dd,H),P(...C,H),P(...Bc,H),P(...A,H)],top);
+  // windows on left face
+  const rows=Math.max(1,Math.floor(H/16)), cols=Math.max(1,Math.round(b.w*2));
+  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
+    const f0=(k+.25)/cols, f1=(k+.75)/cols, z0=10+r*14, z1=z0+6;
+    if(z1>H-5)continue;
+    const p=(f,z)=>P(A[0]+(Bc[0]-A[0])*f,A[1],z);
+    poly([p(f0,z1),p(f1,z1),p(f1,z0),p(f0,z0)],'rgba(255,255,255,.55)','');
+  }
+  // roof extras
+  const [tx,ty]=P(x,y,H);
+  if(b.roof==='chimney'){[[x-.4,y-.4,26],[x+.35,y-.45,18]].forEach(([cx,cy,ch])=>{const s=.18;
+    poly([P(cx-s,cy+s,H+ch),P(cx+s,cy+s,H+ch),P(cx+s,cy+s,H),P(cx-s,cy+s,H)],mix(c,'#000',.1));
+    poly([P(cx+s,cy+s,H+ch),P(cx+s,cy-s,H+ch),P(cx+s,cy-s,H),P(cx+s,cy+s,H)],mix(c,'#000',.3));
+    poly([P(cx-s,cy-s,H+ch),P(cx+s,cy-s,H+ch),P(cx+s,cy+s,H+ch),P(cx-s,cy+s,H+ch)],mix(c,'#fff',.3));});}
+  if(b.roof==='dome'){el('ellipse',{cx:tx,cy:ty,rx:b.w*14,ry:b.w*7,fill:mix(c,'#fff',.25),class:'face'},lift);el('path',{d:`M${tx-b.w*14},${ty} a${b.w*14},${b.w*11} 0 0 1 ${b.w*28},0z`,fill:mix(c,'#fff',.35),class:'face'},lift);}
+  if(b.roof==='flag'){el('line',{x1:tx,y1:ty,x2:tx,y2:ty-26,stroke:'#555','stroke-width':1.5},lift);el('path',{d:`M${tx},${ty-26} l14,4 l-14,4z`,fill:'#2f6bff'},lift);}
+  if(b.roof==='antenna'){el('line',{x1:tx,y1:ty,x2:tx,y2:ty-24,stroke:'#555','stroke-width':1.5},lift);el('circle',{cx:tx,cy:ty-25,r:3,fill:c},lift);el('path',{d:`M${tx-8},${ty-30} a10,10 0 0 1 16,0`,fill:'none',stroke:c,'stroke-width':1.5},lift);}
+  if(b.roof==='bell'){el('path',{d:`M${tx-7},${ty-4} q0,-14 7,-14 q7,0 7,14z`,fill:'#ffd34d',class:'face'},lift);}
+  if(b.roof==='saw'){for(let i=0;i<3;i++){const f=(i+.5)/3, gx=x-h+b.w*f; poly([P(gx-b.w/6,y-h,H),P(gx-b.w/6,y+h,H),P(gx+b.w/6,y+h,H+12),P(gx+b.w/6,y-h,H+12)],mix(c,'#fff',.25+i*.05));}}
+  if(b.roof==='awning'){poly([P(x-h,y+h,H*.55),P(x+h,y+h,H*.55),P(x+h,y+h+.35,H*.35),P(x-h,y+h+.35,H*.35)],'#fff4c2');}
+  if(b.roof==='crane'){el('path',{d:`M${tx+6},${ty} v-34 h-28 M${tx+6},${ty-34} l10,6 M${tx-22},${ty-34} v10`,stroke:'#e6a01a','stroke-width':2.2,fill:'none'},lift);}
+  if(b.roof==='sign'){el('line',{x1:tx,y1:ty,x2:tx,y2:ty-20,stroke:'#666','stroke-width':2},lift);el('rect',{x:tx-14,y:ty-30,width:28,height:11,rx:2,fill:'#fff',stroke:'#8b93a4'},lift);}
+  // label
+  const lt=el('text',{class:'blabel',x:tx,y:ty-(b.roof==='chimney'?32:b.roof==='flag'||b.roof==='crane'||b.roof==='antenna'||b.roof==='sign'?36:b.roof==='dome'?b.w*11+6:10),'text-anchor':'middle'},lift);
+  lt.textContent=b.label;
+  g.addEventListener('click',e=>{e.stopPropagation();if(trip)exitTrip();select(b.id,{fly:true})});
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'){select(b.id,{fly:true})}});
+  g.addEventListener('mouseenter',()=>hover(b.id,true));g.addEventListener('mouseleave',()=>hover(b.id,false));
+  bEls[b.id]=g;
+}
+
+/* ================= SIDEBAR ================= */
+function drawSide(){
+  let h='<div class="brand">THE SIDEBAR</div>';
+  SECTIONS.forEach(([s,title])=>{
+    const items=B.filter(b=>b.sec===s); if(!items.length)return;
+    if(s==='bottom')h+='<div class="bottom">';
+    if(title)h+=`<div class="sec">${title}</div>`;
+    h+='<ul>'+items.map(b=>`<li><button class="sb${b.id==='new'?' new':''}" data-id="${b.id}" style="--dc:${D[b.d].c}"><svg viewBox="0 0 16 16"><path d="${ICON[b.id]}"/></svg>${b.label}${b.id==='new'?'':'<span class="dot"></span>'}</button></li>`).join('')+'</ul>';
+    if(s==='bottom')h+='</div>';
+  });
+  $('side').innerHTML=h;
+  $('side').onclick=e=>{const b=e.target.closest('.sb');if(!b)return;if(trip)exitTrip();select(b.dataset.id,{fly:true})};
+  $('side').onmouseover=e=>{const b=e.target.closest('.sb');document.querySelectorAll('.bld.hov').forEach(x=>x.classList.remove('hov'));if(b)bEls[b.dataset.id]?.classList.add('hov')};
+  $('side').onmouseleave=()=>document.querySelectorAll('.bld.hov').forEach(x=>x.classList.remove('hov'));
+}
+function hover(id,on){document.querySelector(`.sb[data-id="${id}"]`)?.classList.toggle('hov',on)}
+
+/* ================= SELECTION ================= */
+let current=null;
+function polyPath(route){return route.map((p,i)=>{const [sx,sy]=pr(p[0],p[1]);return (i?'L':'M')+sx.toFixed(1)+','+sy.toFixed(1)}).join(' ')}
+function select(id,opt={}){
+  current=id; const b=BY[id];
+  document.querySelectorAll('.sb').forEach(s=>s.classList.toggle('on',s.dataset.id===id));
+  Object.entries(bEls).forEach(([k,g])=>g.classList.toggle('on',k===id));
+  const related=new Set([id,...b.needs.map(n=>n[0]),...b.next.map(n=>n[0])]);
+  Object.entries(bEls).forEach(([k,g])=>g.classList.toggle('dim',!opt.trip&&!related.has(k)));
+  layers.arcs.innerHTML=''; layers.pins.querySelectorAll('.pin').forEach(p=>p.remove());
+  if(!opt.trip){
+    layers.routes.innerHTML='';
+    b.next.forEach(([n])=>el('path',{class:'route next',d:polyPath(routeBetween(b,BY[n])),'marker-end':'url(#arrowB)'},layers.routes));
+    b.needs.forEach(([n])=>{const A=topPoint(BY[n]),Z=topPoint(b);const mx=(A[0]+Z[0])/2,my=Math.min(A[1],Z[1])-70;
+      el('path',{class:'arc',d:`M${A[0]},${A[1]} Q${mx},${my} ${Z[0]},${Z[1]}`},layers.arcs);});
+  }
+  const [px,py]=topPoint(b);
+  const pin=el('g',{class:'pin'},layers.pins);
+  el('path',{d:`M${px},${py-30} c-9,0 -12,-7 -12,-11 a12,12 0 0 1 24,0 c0,4 -3,11 -12,11z`,transform:`translate(0,${-(b.roof?24:0)})`,fill:D[b.d].c,stroke:'#fff','stroke-width':2},pin);
+  renderInfo(opt.tripNote);
+  if(opt.fly)flyTo(b);
+}
+function renderInfo(tripNote){
+  const info=$('info');
+  if(!current){
+    info.innerHTML=`<div class="chiprow"><span class="schip">START HERE</span></div>
+    <h2>How to read the town</h2>
+    <p class="meta">You don't need to have used Databricks before.</p>
+    <ol class="when howto">
+      <li><b>Each building is one button</b> in the sidebar on the left. Click either one and they light up together.</li>
+      <li><b>Each district is a section</b> of the sidebar: SQL Street, Factory Row, The Lab and so on.</li>
+      <li><b>Blue streets</b> show where people usually go next from a building.</li>
+      <li><b>Orange power lines</b> show what a building needs before it can work. Almost everything is wired to the Power Plant.</li>
+      <li><b>Trips</b> (above the map) drive you through a real task one stop at a time.</li>
+    </ol>
+    <h5>THE DISTRICTS</h5>
+    <div class="dlist">${Object.entries(D).map(([k,d])=>`<button data-d="${k}"><i style="background:${d.c}"></i>${d.name.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()).replace('Sql','SQL')}</button>`).join('')}</div>
+    <div class="tip"><div class="k">THE ONE THING TO REMEMBER</div>Data lives in <b>City Records</b>, work happens with electricity from the <b>Power Plant</b>, and every other building is a different way to use those two.</div>`;
+    info.querySelectorAll('[data-d]').forEach(btn=>btn.onclick=()=>{const first=B.find(b=>b.d===btn.dataset.d);select(first.id,{fly:true})});
+    return;
+  }
+  const b=BY[current], d=D[b.d];
+  const secName={top:'Top of sidebar',main:'Main section',sql:'SQL section',de:'Data Engineering section',ml:'Machine Learning section',bottom:'Bottom of sidebar'}[b.sec];
+  const link=(id,why,col)=>`<button class="link" data-go="${id}"><span class="bar" style="background:${col}"></span><span><b>${BY[id].label}</b>${why}</span></button>`;
+  info.innerHTML=`${tripNote?`<div class="tripnote"><div class="k">${tripNote.k}</div>${tripNote.t}</div>`:''}
+    <div class="chiprow"><span class="dchip" style="background:${d.c}">${d.name}</span><span class="schip">${secName}</span></div>
+    <h2>${b.label}</h2>
+    <p class="meta">In town: ${b.meta}</p>
+    <p>${b.does}</p>
+    <h5>COME HERE WHEN</h5>
+    <ul class="when">${b.when.map(w=>`<li>${w}</li>`).join('')}</ul>
+    <h5>INSIDE YOU'LL FIND</h5>
+    <div class="inside">${b.inside.map(i=>`<span>${i}</span>`).join('')}</div>
+    ${b.needs.length?`<h5>NEEDS POWER FROM</h5>${b.needs.map(([n,w])=>link(n,w,'var(--need)')).join('')}`:''}
+    ${b.next.length?`<h5>USUALLY NEXT</h5>${b.next.map(([n,w])=>link(n,w,'var(--accent)')).join('')}`:'<h5>USUALLY NEXT</h5><p>End of the road. This is where the work pays off.</p>'}
+    ${b.tip?`<div class="tip"><div class="k">MONEY TIP</div>${b.tip}</div>`:''}`;
+  info.querySelectorAll('[data-go]').forEach(btn=>btn.onclick=()=>{if(trip)exitTrip();select(btn.dataset.go,{fly:true})});
+}
+
+/* ================= VIEW (pan / zoom / fly) ================= */
+const svg=$('svg'); const HOME={x:0,y:0,w:1040,h:600}; let vb={...HOME}, flyAnim=0;
+const setVB=()=>svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
+function animateTo(t){cancelAnimationFrame(flyAnim);const s={...vb},t0=performance.now(),dur=650;
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);for(const p of ['x','y','w','h'])vb[p]=s[p]+(t[p]-s[p])*e;setVB();if(k<1)flyAnim=requestAnimationFrame(step)};flyAnim=requestAnimationFrame(step)}
+function flyTo(b){const [sx,sy]=pr(b.x,b.y);const w=760,h=w*600/1040;animateTo({x:sx-w/2,y:sy-b.h/2-h/2,w,h})}
+const resetView=()=>animateTo({...HOME});
+let drag=null,moved=false;
+svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};moved=false});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<4)return;
+  if(!moved){moved=true;svg.setPointerCapture(e.pointerId);svg.classList.add('drag');cancelAnimationFrame(flyAnim)}
+  const k=vb.w/svg.getBoundingClientRect().width;vb.x=drag.vx-dx*k;vb.y=drag.vy-dy*k;setVB()});
+const endDrag=()=>{drag=null;svg.classList.remove('drag')};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+svg.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(flyAnim);const r=svg.getBoundingClientRect();
+  const mx=vb.x+(e.clientX-r.left)/r.width*vb.w,my=vb.y+(e.clientY-r.top)/r.height*vb.h,f=e.deltaY>0?1.1:1/1.1;
+  const nw=Math.min(2000,Math.max(320,vb.w*f)),s=nw/vb.w;vb.x=mx-(mx-vb.x)*s;vb.y=my-(my-vb.y)*s;vb.w=nw;vb.h*=s;setVB()},{passive:false});
+svg.addEventListener('dblclick',resetView);
+$('whole').onclick=resetView;
+
+/* ================= TRIPS ================= */
+let trip=null, carEl=null, carPos=null, tripTimer=0, carAnim=0, tripTok=0;
+function drawCar(){
+  carEl=el('g',{},layers.car);
+  const s=.22, up=10, C=(gx,gy,z=0)=>{const sx=(gx-gy)*TW/2, sy=(gx+gy)*TH/2-z;return sx.toFixed(1)+','+sy.toFixed(1)};
+  el('ellipse',{cx:0,cy:2,rx:13,ry:5,fill:'rgba(0,0,0,.25)'},carEl);
+  el('polygon',{class:'face',fill:'#e8a400',points:`${C(-s,s,up)} ${C(s,s,up)} ${C(s,s)} ${C(-s,s)}`},carEl);
+  el('polygon',{class:'face',fill:'#c58800',points:`${C(s,s,up)} ${C(s,-s,up)} ${C(s,-s)} ${C(s,s)}`},carEl);
+  el('polygon',{class:'face',fill:'#ffd34d',points:`${C(-s,-s,up)} ${C(s,-s,up)} ${C(s,s,up)} ${C(-s,s,up)}`},carEl);
+  el('polygon',{fill:'#1b2533',points:`${C(-s*.4,-s*.6,up+5)} ${C(s*.4,-s*.6,up+5)} ${C(s*.4,s*.4,up+5)} ${C(-s*.4,s*.4,up+5)}`},carEl);
+}
+function placeCar(p){carPos=p;const [sx,sy]=pr(p[0],p[1]);carEl.setAttribute('transform',`translate(${sx.toFixed(1)},${sy.toFixed(1)})`)}
+function buildTripChips(){
+  const box=$('trips');
+  TRIPS.forEach((t,i)=>{const b=document.createElement('button');b.className='trip';b.textContent=t.name;b.onclick=()=>startTrip(i);box.appendChild(b)});
+}
+function startTrip(i){
+  exitTrip(true);
+  trip={t:TRIPS[i],idx:i,i:0,playing:true};
+  document.querySelectorAll('.trip').forEach((b,k)=>b.classList.toggle('on',k===i));
+  $('tripbar').classList.add('show'); resetView();
+  drawCar(); placeCar(inner(BY[trip.t.stops[0][0]]));
+  arrive(0);
+}
+function arrive(i){
+  trip.i=i; const [id,text]=trip.t.stops[i];
+  const tok=++tripTok;
+  select(id,{trip:true,tripNote:{k:`TRIP · STOP ${i+1} OF ${trip.t.stops.length}`,t:text}});
+  // dim everything not on this trip
+  const on=new Set(trip.t.stops.map(s=>s[0]));
+  Object.entries(bEls).forEach(([k,g])=>g.classList.toggle('dim',!on.has(k)));
+  const cap=$('cap');cap.textContent=text;cap.classList.remove('off');
+  $('tripTitle').innerHTML=`${trip.t.name} <span>· stop ${i+1} of ${trip.t.stops.length}</span>`;
+  $('tPlay').textContent=trip.playing?'Pause':'Play';
+  clearTimeout(tripTimer);
+  if(trip.playing&&i<trip.t.stops.length-1)tripTimer=setTimeout(()=>{if(tok===tripTok)driveTo(i+1)},4800);
+  if(i===trip.t.stops.length-1){trip.playing=false;$('tPlay').textContent='Replay'}
+}
+function driveTo(i){
+  if(!trip)return; clearTimeout(tripTimer); cancelAnimationFrame(carAnim);
+  const from=BY[trip.t.stops[trip.i][0]], to=BY[trip.t.stops[i][0]];
+  const route=routeBetween(from,to);
+  layers.routes.innerHTML=''; el('path',{class:'route trip',d:polyPath(route)},layers.routes);
+  $('cap').classList.add('off');
+  const segs=[];let total=0;for(let k=1;k<route.length;k++){const L=Math.hypot(route[k][0]-route[k-1][0],route[k][1]-route[k-1][1]);segs.push(L);total+=L}
+  const dur=Math.max(900,total*140), t0=performance.now(), tok=++tripTok;
+  const step=now=>{if(tok!==tripTok||!trip)return;let d=Math.min(1,(now-t0)/dur);d=d<.5?2*d*d:1-Math.pow(-2*d+2,2)/2;let dist=d*total,k=0;
+    while(k<segs.length-1&&dist>segs[k]){dist-=segs[k];k++}
+    const f=segs[k]?Math.min(1,dist/segs[k]):1,a=route[k],b=route[k+1];placeCar([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+    if((now-t0)<dur)carAnim=requestAnimationFrame(step);else arrive(i)};
+  carAnim=requestAnimationFrame(step);
+}
+function exitTrip(silent){
+  clearTimeout(tripTimer);cancelAnimationFrame(carAnim);tripTok++;
+  trip=null; if(carEl){carEl.remove();carEl=null}
+  layers.routes&&(layers.routes.innerHTML='');
+  document.querySelectorAll('.trip').forEach(b=>b.classList.remove('on'));
+  $('tripbar').classList.remove('show'); $('cap').classList.add('off');
+  if(!silent&&current)select(current);
+}
+$('tNext').onclick=()=>{if(trip&&trip.i<trip.t.stops.length-1){trip.playing=false;driveTo(trip.i+1)}};
+$('tPrev').onclick=()=>{if(trip&&trip.i>0){trip.playing=false;cancelAnimationFrame(carAnim);tripTok++;const p=trip.i-1;placeCar(inner(BY[trip.t.stops[p][0]]));layers.routes.innerHTML='';arrive(p)}};
+$('tPlay').onclick=()=>{if(!trip)return;
+  if(trip.i===trip.t.stops.length-1&&!trip.playing){startTrip(trip.idx);return}
+  trip.playing=!trip.playing;$('tPlay').textContent=trip.playing?'Pause':'Play';
+  if(trip.playing)driveTo(trip.i+1);else{clearTimeout(tripTimer)}};
+$('tExit').onclick=()=>exitTrip();
+svg.addEventListener('click',e=>{if(moved||trip)return;if(!e.target.closest('.bld')){current=null;document.querySelectorAll('.sb').forEach(s=>s.classList.remove('on'));
+  Object.values(bEls).forEach(g=>g.classList.remove('on','dim'));layers.routes.innerHTML='';layers.arcs.innerHTML='';layers.pins.querySelectorAll('.pin').forEach(p=>p.remove());renderInfo()}});
+
+/* ================= GO ================= */
+drawTown(); drawSide(); buildTripChips(); renderInfo();
+const start=location.hash.slice(1);
+if(start.startsWith('trip')){startTrip(+start.slice(4)||0)} else if(BY[start]){select(start,{fly:false})}
+</script>
+</body>
+</html>
