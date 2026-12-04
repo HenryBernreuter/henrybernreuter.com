@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trunk-Based Development, Told by This Blog's Own History</title>
+<meta name="description" content="An animated walk through trunk-based development using the real git history of henrybernreuter.com.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1116;--panel:#171b23;--panel2:#1d222c;--ink:#e9ecf2;--muted:#a3abba;--faint:#7a8395;--line:#2a303c;
+  --accent:#6b93ff;--green:#3fb950;--amber:#f2b33d;--red:#f26b62;--grey:#5d6574;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+body.standalone .wrap{padding:28px 18px 40px}
+.standalone-only{display:none}
+body.standalone .standalone-only{display:block}
+h1{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:var(--muted);margin:0 0 18px;line-height:1.5}
+.lede a{color:var(--accent)}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tab{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.tab .n{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--panel2);margin-right:7px;font-size:11px}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent);background:#1a2235}
+.tab[aria-selected="true"] .n{background:var(--accent);color:#0b1020}
+.tab:focus-visible,.ctl:focus-visible,.dot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+svg{display:block;width:100%;height:auto}
+.cap{padding:14px 18px 6px;min-height:8.6em}
+.cap .kicker{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.cap h2{font-size:18px;margin:0 0 6px}
+.cap p{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.cap code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em}
+.cap code{background:var(--panel2);padding:1px 6px;border-radius:5px;color:var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 14px 14px;flex-wrap:wrap}
+.ctl{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 13px;font-size:14px;font-weight:600}
+.ctl.primary{background:var(--accent);border-color:var(--accent);color:#0b1020;min-width:92px}
+.ctl:disabled{opacity:.4;cursor:default}
+.dots{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--line)}
+.dot.on{background:var(--accent)}
+.dot.done{background:#3a4660}
+.foot{font-size:12px;color:var(--faint);margin:10px 2px 0;line-height:1.5}
+
+/* svg text */
+.t{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
+.m{font-family:"JetBrains Mono",ui-monospace,monospace}
+.mut{fill:var(--muted)}
+.fnt{fill:var(--faint)}
+.halo{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+
+/* entrances */
+.enter{animation:pop .55s ease-out both}
+.enter2{animation:pop .5s .55s ease-out both}
+.drop{animation:drop .6s ease-in both}
+@keyframes pop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes drop{0%{opacity:1;transform:translateY(0)}90%{opacity:1}100%{opacity:0;transform:translateY(92px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.swipe{display:none}
+@media (max-width:640px){.svgbox{overflow-x:auto;-webkit-overflow-scrolling:touch}.svgbox svg{min-width:660px}.swipe{display:block;font-size:11px;color:var(--faint);padding:4px 18px 0}}
+@media (max-width:560px){.cap p{font-size:14px}.cap h2{font-size:16px}.cap h2.mono{font-size:14px}.tab{font-size:12px;padding:6px 10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="standalone-only">
+    <h1>Trunk-based development, told by this blog's own history</h1>
+    <p class="lede">Every dot and date below is real, taken from the git history of henrybernreuter.com. Press Play, or step through at your own pace. <a href="/">Back to the blog</a></p>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Scenes" id="tabs"></div>
+
+  <div class="stage">
+    <div class="svgbox"><svg id="svg" viewBox="0 0 900 360" role="img" aria-labelledby="capTitle"></svg></div>
+    <div class="swipe">Swipe sideways to see the whole picture</div>
+    <div class="cap" aria-live="polite">
+      <div class="kicker" id="capKicker"></div>
+      <h2 id="capTitle"></h2>
+      <p id="capText"></p>
+    </div>
+    <div class="bar">
+      <button class="ctl" id="back" aria-label="Previous step">&larr; Back</button>
+      <button class="ctl primary" id="play">Play</button>
+      <button class="ctl" id="next" aria-label="Next step">Next &rarr;</button>
+      <div class="dots" id="dots" aria-label="Steps in this scene"></div>
+    </div>
+  </div>
+  <p class="foot">Source: the git history of henrybernreuter.com, as of <span id="asOf"></span>. Scene 2's build results are reconstructed from the commit messages, not from Netlify's logs. Tip: the left and right arrow keys step through too.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+const DATA = {"commits":[["2019-02-25","Initial commit",0,"13b2a1a"],["2019-02-25","first website",0,"7d612d0"],["2019-05-16","update cheatsheet",0,"569d43a"],["2019-05-16","update site",0,"9daabd5"],["2019-05-22","Update",0,"68318eb"],["2019-05-22","update",0,"7f6d1a4"],["2019-05-23","Update",0,"cb5f63f"],["2019-06-19","pythoninonepostupdate",0,"1d13b3b"],["2019-06-20","update go fundme",0,"5408889"],["2019-07-03","Google Analytics",0,"66b998f"],["2019-07-03","post732019",0,"48c6380"],["2019-07-06","google analytics",0,"b39cd77"],["2019-07-07","google analytics",0,"7f8cd26"],["2019-07-08","google analytics",0,"6df2b2e"],["2019-07-11","Kaggle and Google Universal",0,"46dab79"],["2019-07-12","added new script for analytics",0,"fbc502b"],["2019-07-14","Added script to one page",0,"bd2c0cb"],["2019-07-14","jekyll build",0,"cf091fe"],["2019-07-14","New Resume",0,"5dcd2bc"],["2019-07-24","R in One Post",0,"d9f2b09"],["2020-02-27","Update 2019-05-22-resume.md",0,"2ef0def"],["2020-05-29","new resume",0,"b996d69"],["2020-05-29","new post",0,"3c4c7d4"],["2020-06-01","R in One Post Image",0,"768bb53"],["2020-06-09","New Site",0,"bc7b800"],["2020-06-09","take 2",0,"1674ad1"],["2020-06-09","take 3",0,"1fb0222"],["2020-06-09","take 4",0,"2c4e3b5"],["2020-06-09","take 5",0,"5683d0d"],["2020-06-09","take 6",0,"93dce07"],["2020-06-10","take 7",0,"01d4ae5"],["2020-06-10","take 8",0,"819b1d2"],["2020-06-10","Create CNAME",0,"e924c9e"],["2020-06-12","Update CNAME",0,"ecefc82"],["2020-06-12","Update CNAME",0,"aab9d4f"],["2020-06-12","amplify",0,"0c9c862"],["2020-06-12","amplify2",0,"59dc648"],["2020-06-13","new site template",0,"a34c3ed"],["2020-06-14","mediumish",0,"92bb79f"],["2020-06-14","medium 2",0,"8d64a8c"],["2020-06-14","mediumish HB",0,"19b4ba0"],["2020-06-14","Delete 2010-09-09-post-gallery.md",0,"53de39f"],["2020-06-14","Merge branch 'master' of https://github.com/HenryBernreuter/henrybernreuter.com",0,"6edd136"],["2020-06-14","new Gemfile",0,"aa36130"],["2020-06-14","updated ruby",0,"b61e0cb"],["2020-06-14","New Ruby",0,"29bb55c"],["2020-06-14","updated bundler",0,"1b04716"],["2020-06-15","New Bundler",0,"63fc955"],["2020-06-15","Netflicks Site Test",0,"0035b98"],["2020-06-15","Customs 1.0",0,"20593ce"],["2020-06-17","CNAME\\Test.md",0,"9e7aad3"],["2020-06-17","Domain changes",0,"7e37a19"],["2020-06-17","Change back",0,"052aa24"],["2020-06-17","remove cname",0,"e43da76"],["2020-06-26","new content",0,"cbdb30a"],["2020-06-26","favicon",0,"c3ce2d8"],["2020-07-08","StartHere",0,"3a9b5c4"],["2020-07-09","StartHere Fixes",0,"8f71506"],["2020-07-09","Intro Numpy",0,"9e76271"],["2020-07-16","pandas",0,"0f49178"],["2020-08-04","Data Viz",0,"74d7603"],["2020-08-19","Covid_RealTime",0,"bff4f3e"],["2020-08-19","change pic to covid",0,"363de38"],["2021-03-01","resume changes",0,"9eb179e"],["2021-03-01","New Article",0,"dd6d1f2"],["2021-03-02","Linear Article",0,"76afbd9"],["2021-03-02","delete post",0,"2a48c7b"],["2021-11-11","updated about.md",0,"d3d1a95"],["2026-05-27","Add first post, site fixes, and new pages",0,"6d4a7f1"],["2026-05-27","Fix Netlify build: remove Windows Gemfile.lock, add netlify.toml",0,"6a0a51a"],["2026-05-27","Fix Ruby version: add .ruby-version 2.7.8 for Netlify mise compatibility",0,"ae3ba2a"],["2026-05-27","Pin ffi to ~> 1.15.5 for Ruby 2.7 compatibility",0,"8906f21"],["2026-05-27","Update build command to generate Linux-platform lock file at build time",0,"a960091"],["2026-05-27","Add kramdown-parser-gfm gem required by Jekyll 3.10",0,"0f86fad"],["2026-05-27","Fix post visibility: disable paginate_content, add future: true",0,"58ea7cb"],["2026-05-27","Test deploy: add test text to resume page",0,"443d702"],["2026-06-02","Update about page with full bio",0,"d7cc272"],["2026-06-02","Add RAG series Part 1 post and images",0,"0cf0c4b"],["2026-06-03","Fix about and resume pages: update bio, fix permalinks and layouts",0,"40232a3"],["2026-06-03","Add RAG series Part 2: Build a RAG Pipeline From Scratch",0,"756b6ad"],["2026-06-15","Add Scikit-Learn in One Post \u00e2\u20ac\u201d origin story + tutorial series",0,"8523df3"],["2026-06-15","Remove Buy me a coffee button and social media links",0,"ae067be"],["2026-06-15","Add ComfyUI image generation script for blog posts",0,"973781b"],["2026-06-15","Add ComfyUI-generated hero and thumb images for all 8 tutorial posts",0,"ab172e0"],["2026-06-15","Add NumPy post and Databricks images",0,"422ee5e"],["2026-06-15","Schedule posts one per day via daily Netlify build trigger",0,"1734e8a"],["2026-06-16","Trigger Netlify rebuild for June 16 post",0,"7b3669c"],["2026-06-17","Add Pandas, Matplotlib, LangChain, Hugging Face, FastAPI, TensorFlow, Databricks posts",0,"cfa648c"],["2026-06-30","Update resume, about, and author bio to reflect current AI engineer role and stack",0,"89ba459"],["2026-06-30","Remove email and phone from resume page, replace with contact link",0,"4866d51"],["2026-07-06","Add: When to Build an Agent \u00e2\u20ac\u201d Part 1 of AI Tooling Decision Framework series",0,"5d642af"],["2026-07-06","Add: AI Tooling Decision Framework series Parts 2-4 + daily rebuild workflow",0,"9c52d30"],["2026-07-06","Add: LangGraph, Make/n8n/Zapier, MCP/A2A, Cloud AI Platforms, Vector Databases posts (Jul 10-14)",0,"893d281"],["2026-07-06","Remove all Buy Me a Coffee buttons and references sitewide",0,"00623d2"],["2026-07-07","chore: scheduled daily rebuild [skip ci]",1,"aed6969"],["2026-07-08","chore: scheduled daily rebuild [skip ci]",1,"822e278"],["2026-07-09","chore: scheduled daily rebuild [skip ci]",1,"2876d8c"],["2026-07-10","chore: scheduled daily rebuild [skip ci]",1,"6a3d2d8"],["2026-07-11","chore: scheduled daily rebuild [skip ci]",1,"24ba55f"],["2026-07-12","chore: scheduled daily rebuild [skip ci]",1,"56e115f"],["2026-07-13","chore: scheduled daily rebuild [skip ci]",1,"9707c1e"],["2026-07-14","chore: scheduled daily rebuild [skip ci]",1,"d6463eb"],["2026-07-15","chore: scheduled daily rebuild [skip ci]",1,"37a002a"],["2026-07-16","chore: scheduled daily rebuild [skip ci]",1,"75df22e"],["2026-07-17","chore: scheduled daily rebuild [skip ci]",1,"eb4b429"],["2026-07-18","chore: scheduled daily rebuild [skip ci]",1,"9606e31"],["2026-07-19","chore: scheduled daily rebuild [skip ci]",1,"c4c151a"],["2026-07-20","chore: scheduled daily rebuild [skip ci]",1,"9bb26a4"],["2026-07-21","chore: scheduled daily rebuild [skip ci]",1,"3cb298b"],["2026-07-22","chore: scheduled daily rebuild [skip ci]",1,"cc35c07"],["2026-07-23","chore: scheduled daily rebuild [skip ci]",1,"432a2be"],["2026-07-24","chore: scheduled daily rebuild [skip ci]",1,"3782451"],["2026-07-25","chore: scheduled daily rebuild [skip ci]",1,"c1eab9e"],["2026-07-26","chore: scheduled daily rebuild [skip ci]",1,"55f0726"],["2026-07-27","chore: scheduled daily rebuild [skip ci]",1,"b34a76f"],["2026-07-28","chore: scheduled daily rebuild [skip ci]",1,"5e8897c"],["2026-07-29","chore: scheduled daily rebuild [skip ci]",1,"b7bea99"],["2026-07-30","chore: scheduled daily rebuild [skip ci]",1,"954ec52"],["2026-07-31","chore: scheduled daily rebuild [skip ci]",1,"7b0d027"],["2026-08-01","chore: scheduled daily rebuild [skip ci]",1,"cef9828"],["2026-08-02","chore: scheduled daily rebuild [skip ci]",1,"0f64e81"],["2026-08-03","chore: scheduled daily rebuild [skip ci]",1,"ffc4bcc"],["2026-08-04","chore: scheduled daily rebuild [skip ci]",1,"1ebd4b9"],["2026-08-05","chore: scheduled daily rebuild [skip ci]",1,"10f5244"],["2026-08-06","chore: scheduled daily rebuild [skip ci]",1,"f768071"],["2026-08-07","chore: scheduled daily rebuild [skip ci]",1,"da4e01d"],["2026-08-08","chore: scheduled daily rebuild [skip ci]",1,"1a9ade8"],["2026-08-09","chore: scheduled daily rebuild [skip ci]",1,"53bb931"],["2026-08-10","chore: scheduled daily rebuild [skip ci]",1,"91837fd"],["2026-08-11","chore: scheduled daily rebuild [skip ci]",1,"e226141"],["2026-08-12","chore: scheduled daily rebuild [skip ci]",1,"da3cab9"],["2026-08-12","Add post: The Vibe-Coding Trap",0,"21c4855"],["2026-08-13","chore: scheduled daily rebuild [skip ci]",1,"b4c0df4"],["2026-08-14","chore: scheduled daily rebuild [skip ci]",1,"7da9c70"],["2026-08-15","chore: scheduled daily rebuild [skip ci]",1,"e7511c6"],["2026-08-16","chore: scheduled daily rebuild [skip ci]",1,"e453748"],["2026-08-17","chore: scheduled daily rebuild [skip ci]",1,"bbfe768"],["2026-08-18","chore: scheduled daily rebuild [skip ci]",1,"752dfc2"],["2026-08-19","chore: scheduled daily rebuild [skip ci]",1,"4ce7cd4"],["2026-08-20","chore: scheduled daily rebuild [skip ci]",1,"348a253"],["2026-08-21","chore: scheduled daily rebuild [skip ci]",1,"a330cb3"],["2026-08-22","chore: scheduled daily rebuild [skip ci]",1,"a2946c2"],["2026-08-23","chore: scheduled daily rebuild [skip ci]",1,"ba7020a"],["2026-08-24","chore: scheduled daily rebuild [skip ci]",1,"3896d1e"],["2026-08-25","chore: scheduled daily rebuild [skip ci]",1,"762a34c"],["2026-08-26","chore: scheduled daily rebuild [skip ci]",1,"d1b7955"],["2026-08-27","chore: scheduled daily rebuild [skip ci]",1,"cae45fe"],["2026-08-28","chore: scheduled daily rebuild [skip ci]",1,"77b7e6e"],["2026-08-29","chore: scheduled daily rebuild [skip ci]",1,"01cc2f0"],["2026-08-30","chore: scheduled daily rebuild [skip ci]",1,"97ad04c"],["2026-08-31","chore: scheduled daily rebuild [skip ci]",1,"ad658f3"],["2026-09-01","chore: scheduled daily rebuild [skip ci]",1,"e304170"],["2026-09-02","chore: scheduled daily rebuild [skip ci]",1,"7e4f744"],["2026-09-03","chore: scheduled daily rebuild [skip ci]",1,"353c211"],["2026-09-04","chore: scheduled daily rebuild [skip ci]",1,"9be5dff"],["2026-09-05","chore: scheduled daily rebuild [skip ci]",1,"39b767f"],["2026-09-06","chore: scheduled daily rebuild [skip ci]",1,"c3de164"],["2026-09-07","chore: scheduled daily rebuild [skip ci]",1,"62b1a56"],["2026-09-08","chore: scheduled daily rebuild [skip ci]",1,"9c6e781"],["2026-09-09","chore: scheduled daily rebuild [skip ci]",1,"1a76f8e"],["2026-09-10","chore: scheduled daily rebuild [skip ci]",1,"de89051"],["2026-09-11","chore: scheduled daily rebuild [skip ci]",1,"f61cde4"],["2026-09-12","chore: scheduled daily rebuild [skip ci]",1,"3b68efa"],["2026-09-13","chore: scheduled daily rebuild [skip ci]",1,"8dfe8dc"],["2026-09-14","chore: scheduled daily rebuild [skip ci]",1,"a09f5d8"],["2026-09-15","chore: scheduled daily rebuild [skip ci]",1,"ade2d48"],["2026-09-16","chore: scheduled daily rebuild [skip ci]",1,"ab4cf20"],["2026-09-17","chore: scheduled daily rebuild [skip ci]",1,"11c1441"],["2026-09-18","chore: scheduled daily rebuild [skip ci]",1,"8676008"],["2026-09-19","chore: scheduled daily rebuild [skip ci]",1,"b0a12ac"],["2026-09-20","chore: scheduled daily rebuild [skip ci]",1,"1f93599"],["2026-09-21","chore: scheduled daily rebuild [skip ci]",1,"8fc3877"],["2026-09-22","chore: scheduled daily rebuild [skip ci]",1,"8f44f2f"],["2026-09-23","chore: scheduled daily rebuild [skip ci]",1,"5679c10"],["2026-09-24","chore: scheduled daily rebuild [skip ci]",1,"4c9fc93"],["2026-09-25","chore: scheduled daily rebuild [skip ci]",1,"587665b"],["2026-09-26","chore: scheduled daily rebuild [skip ci]",1,"a64e6ce"],["2026-09-27","chore: scheduled daily rebuild [skip ci]",1,"9dc590c"],["2026-09-28","chore: scheduled daily rebuild [skip ci]",1,"e22e512"],["2026-09-29","chore: scheduled daily rebuild [skip ci]",1,"9371486"],["2026-09-30","chore: scheduled daily rebuild [skip ci]",1,"0a7e698"],["2026-10-01","chore: scheduled daily rebuild [skip ci]",1,"bb7bdd1"],["2026-10-02","chore: scheduled daily rebuild [skip ci]",1,"4bb686e"],["2026-10-03","chore: scheduled daily rebuild [skip ci]",1,"0dba5b0"],["2026-10-04","chore: scheduled daily rebuild [skip ci]",1,"f5dc06d"],["2026-10-05","chore: scheduled daily rebuild [skip ci]",1,"27c081e"],["2026-10-06","chore: scheduled daily rebuild [skip ci]",1,"df022c0"],["2026-10-07","chore: scheduled daily rebuild [skip ci]",1,"f29042f"],["2026-10-08","chore: scheduled daily rebuild [skip ci]",1,"a993cb2"],["2026-10-09","chore: scheduled daily rebuild [skip ci]",1,"74bedfc"],["2026-10-10","chore: scheduled daily rebuild [skip ci]",1,"f3d6ce3"],["2026-10-11","chore: scheduled daily rebuild [skip ci]",1,"83faf9a"],["2026-10-12","chore: scheduled daily rebuild [skip ci]",1,"0a6eb4b"],["2026-10-13","chore: scheduled daily rebuild [skip ci]",1,"b0cdbf4"],["2026-10-14","chore: scheduled daily rebuild [skip ci]",1,"882904d"],["2026-10-15","chore: scheduled daily rebuild [skip ci]",1,"539205e"],["2026-10-16","chore: scheduled daily rebuild [skip ci]",1,"6156c8c"],["2026-10-17","chore: scheduled daily rebuild [skip ci]",1,"d26a466"],["2026-10-18","chore: scheduled daily rebuild [skip ci]",1,"6ba5dcb"],["2026-10-19","chore: scheduled daily rebuild [skip ci]",1,"5e2b956"],["2026-10-20","chore: scheduled daily rebuild [skip ci]",1,"aaaaa96"],["2026-10-21","chore: scheduled daily rebuild [skip ci]",1,"c8c06e9"],["2026-10-22","chore: scheduled daily rebuild [skip ci]",1,"aaa3220"],["2026-10-23","chore: scheduled daily rebuild [skip ci]",1,"39e4a8f"],["2026-10-24","chore: scheduled daily rebuild [skip ci]",1,"1e6b4ab"],["2026-10-25","chore: scheduled daily rebuild [skip ci]",1,"c967892"],["2026-10-26","chore: scheduled daily rebuild [skip ci]",1,"7294b5d"],["2026-10-27","chore: scheduled daily rebuild [skip ci]",1,"48baf00"],["2026-10-28","chore: scheduled daily rebuild [skip ci]",1,"77cba1f"],["2026-10-29","chore: scheduled daily rebuild [skip ci]",1,"ae12d76"],["2026-10-30","Add post: The Hand (first story) and Stories section",0,"07a875e"],["2026-10-30","Add images for The Hand",0,"854d719"],["2026-10-30","chore: scheduled daily rebuild [skip ci]",1,"cb99ef0"],["2026-10-31","chore: scheduled daily rebuild [skip ci]",1,"0ee734e"],["2026-11-01","chore: scheduled daily rebuild [skip ci]",1,"8a827ce"],["2026-11-02","chore: scheduled daily rebuild [skip ci]",1,"c67c308"],["2026-11-03","chore: scheduled daily rebuild [skip ci]",1,"60215da"],["2026-11-04","chore: scheduled daily rebuild [skip ci]",1,"02fbe16"],["2026-11-05","Add series: Databricks Step by Step (5 posts, Nov 5-9)",0,"ee7f2f4"],["2026-11-05","chore: scheduled daily rebuild [skip ci]",1,"725c07d"],["2026-11-06","chore: scheduled daily rebuild [skip ci]",1,"fd1b554"],["2026-11-07","chore: scheduled daily rebuild [skip ci]",1,"df75363"],["2026-11-08","chore: scheduled daily rebuild [skip ci]",1,"f8a5e71"],["2026-11-09","chore: scheduled daily rebuild [skip ci]",1,"8f256eb"],["2026-11-10","chore: scheduled daily rebuild [skip ci]",1,"b5aaacd"],["2026-11-11","chore: scheduled daily rebuild [skip ci]",1,"2169d07"],["2026-11-12","chore: scheduled daily rebuild [skip ci]",1,"4dc19a7"],["2026-11-13","chore: scheduled daily rebuild [skip ci]",1,"5414888"],["2026-11-14","chore: scheduled daily rebuild [skip ci]",1,"92e842b"],["2026-11-15","chore: scheduled daily rebuild [skip ci]",1,"d2e704e"],["2026-11-16","chore: scheduled daily rebuild [skip ci]",1,"c604667"],["2026-11-17","chore: scheduled daily rebuild [skip ci]",1,"a2223a5"],["2026-11-18","chore: scheduled daily rebuild [skip ci]",1,"1d14324"],["2026-11-19","chore: scheduled daily rebuild [skip ci]",1,"37d8d3c"],["2026-11-20","chore: scheduled daily rebuild [skip ci]",1,"852755a"],["2026-11-21","chore: scheduled daily rebuild [skip ci]",1,"1f2e595"],["2026-11-22","chore: scheduled daily rebuild [skip ci]",1,"489894e"],["2026-11-23","chore: scheduled daily rebuild [skip ci]",1,"694c7e1"],["2026-11-24","chore: scheduled daily rebuild [skip ci]",1,"1d5236d"],["2026-11-25","Add post: Build a Company Knowledge Base in Microsoft Teams with a Copilot Agent",0,"06d0924"],["2026-11-25","Expand Teams knowledge base post into a full technical walkthrough",0,"72828f7"],["2026-11-25","chore: scheduled daily rebuild [skip ci]",1,"b486a3c"],["2026-11-26","chore: scheduled daily rebuild [skip ci]",1,"e06b528"],["2026-11-27","chore: scheduled daily rebuild [skip ci]",1,"280ba31"],["2026-11-28","chore: scheduled daily rebuild [skip ci]",1,"6d22c01"],["2026-11-29","Add Databricks Town: interactive map of the Databricks sidebar",0,"1537367"],["2026-11-29","Add post: Databricks Town, and link it from the Databricks Step by Step series",0,"a8bc2d4"],["2026-11-29","chore: scheduled daily rebuild [skip ci]",1,"6a9d49c"],["2026-12-01","chore: scheduled daily rebuild [skip ci]",1,"653b52b"],["2026-12-02","chore: scheduled daily rebuild [skip ci]",1,"301e016"],["2026-12-03","chore: scheduled daily rebuild [skip ci]",1,"a79557c"]],"branches":[{"name":"lodash-4.17.19","d":"2020-07-21","base":"0f49178","behind":191},{"name":"ini-1.3.8","d":"2020-12-12","base":"363de38","behind":188},{"name":"is-svg-4.3.1","d":"2021-03-21","base":"2a48c7b","behind":184},{"name":"y18n-3.2.2","d":"2021-03-31","base":"2a48c7b","behind":184},{"name":"hosted-git-info-2.8.9","d":"2021-05-11","base":"2a48c7b","behind":184},{"name":"lodash-4.17.21","d":"2021-05-11","base":"2a48c7b","behind":184},{"name":"path-parse-1.0.7","d":"2021-08-12","base":"2a48c7b","behind":184},{"name":"copy-props-2.0.5","d":"2022-06-27","base":"d3d1a95","behind":183},{"name":"addressable-2.8.1","d":"2022-10-06","base":"d3d1a95","behind":183},{"name":"socket.io-parser-and-browser-sync-4.2.1","d":"2022-10-30","base":"d3d1a95","behind":183},{"name":"engine.io-and-browser-sync-6.2.1","d":"2022-11-23","base":"d3d1a95","behind":183},{"name":"decode-uri-component-0.2.2","d":"2022-12-06","base":"d3d1a95","behind":183}]};
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("svg");
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const C = {accent:"#6b93ff",green:"#3fb950",amber:"#f2b33d",red:"#f26b62",grey:"#5d6574",line:"#2a303c",panel:"#171b23",panel2:"#1d222c",muted:"#a3abba",faint:"#7a8395",ink:"#e9ecf2"};
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAY = 864e5;
+
+function el(tag, attrs, parent, text){
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  (parent || svg).appendChild(n);
+  return n;
+}
+function clear(){ while (svg.firstChild) svg.removeChild(svg.firstChild); }
+const T = s => Date.parse(s + "T12:00:00Z");
+const fmtMonth = t => { const d = new Date(t); return MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+const fmtDay = t => { const d = new Date(t); return MON[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear(); };
+const lerp = (a,b,p) => a + (b-a)*p;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function mix(c1, c2, p){
+  const a = parseInt(c1.slice(1),16), b = parseInt(c2.slice(1),16);
+  const r = Math.round(lerp(a>>16, b>>16, p)), g = Math.round(lerp((a>>8)&255, (b>>8)&255, p)), bl = Math.round(lerp(a&255, b&255, p));
+  return "#" + ((1<<24) + (r<<16) + (g<<8) + bl).toString(16).slice(1);
+}
+
+/* ---------- data ---------- */
+const commits = DATA.commits.map(([d,s,bot,h],i) => ({d, s, bot: !!bot, h, i, t: T(d)}));
+const idxOf = {}; commits.forEach(c => idxOf[c.h] = c.i);
+const prettify = n => n.replace(/-and-/g, " + ").replace(/-(\d[\d.]*)$/, " $1");
+const branches = DATA.branches.map((b,k) => ({...b, k, t: T(b.d), baseI: idxOf[b.base], baseT: commits[idxOf[b.base]].t, label: prettify(b.name)}));
+const END = commits[commits.length-1].t;
+const minBehind = Math.min(...branches.map(b => b.behind)), maxBehind = Math.max(...branches.map(b => b.behind));
+document.getElementById("asOf").textContent = fmtDay(END);
+
+/* ======================= SCENE 1 ======================= */
+const S1 = (function(){
+  const TRUNK_Y = 300;
+  const segs = [[Date.parse("2020-06-01"), Date.parse("2023-01-01"), 60, 500],
+                [Date.parse("2023-01-01"), Date.parse("2026-05-01"), 500, 580],
+                [Date.parse("2026-05-01"), END + 6*DAY, 580, 868]];
+  function X(t){
+    for (const [a,b,x0,x1] of segs) if (t <= b) return x0 + (Math.max(t,a)-a)/(b-a)*(x1-x0);
+    return 868;
+  }
+  const rowY = k => 48 + k*19.5;
+  let shownT = T("2020-07-15"), raf = 0;
+
+  function draw(now){
+    clear();
+    // axis
+    const ticks = [["2020-06-01","2020"],["2021-01-01","2021"],["2022-01-01","2022"],["2026-06-01","Jun 2026"],["2026-09-01","Sep"],["2026-12-01","Dec"]];
+    ticks.forEach(([d,l]) => {
+      const x = X(Date.parse(d));
+      el("line", {x1:x, x2:x, y1:TRUNK_Y+8, y2:TRUNK_Y+13, stroke:C.faint});
+      el("text", {x, y:TRUNK_Y+29, "text-anchor":"middle", class:"t fnt", "font-size":11}, null, l);
+    });
+    el("text", {x:540, y:TRUNK_Y+29, "text-anchor":"middle", class:"t fnt", "font-size":11, "font-style":"italic"}, null, "quiet years");
+    el("text", {x:14, y:TRUNK_Y-10, class:"t mut", "font-size":11, "font-weight":600}, null, "master");
+
+    // trunk line
+    const head = X(Math.min(now, END));
+    const start = X(commits[0].t);
+    const seg = (a,b,dash) => { if (head > a) el("line", {x1:a, x2:Math.min(head,b), y1:TRUNK_Y, y2:TRUNK_Y, stroke:C.accent, "stroke-width":3, "stroke-dasharray":dash, "stroke-linecap":"round", opacity: dash ? .45 : 1}); };
+    seg(start, 500, null); seg(500, 580, "3 6"); seg(580, 868, null);
+
+    // branches
+    const gB = el("g", {});
+    branches.forEach(b => {
+      if (now < b.t) return;
+      const appear = clamp01((now - b.t) / (40*DAY));
+      const age = (now - b.t) / DAY;
+      const col = age < 200 ? mix(C.green, C.amber, age/200) : mix(C.amber, C.grey, clamp01((age-200)/700));
+      const y = rowY(b.k), bx = X(b.baseT), tx = Math.max(X(b.t), bx + 14);
+      const g = el("g", {opacity: appear.toFixed(3)}, gB);
+      el("path", {d:`M${bx},${TRUNK_Y} L${bx},${y+9} Q${bx},${y} ${bx+9},${y} L${tx},${y}`, fill:"none", stroke:col, "stroke-width":2}, g);
+      el("circle", {cx:tx, cy:y, r:4.2, fill:col}, g);
+      let behind = 0; for (const c of commits) if (c.i > b.baseI && c.t <= now) behind++;
+      const txt = el("text", {x:tx+9, y:y+4, class:"t halo", "font-size":11}, g);
+      el("tspan", {class:"m", fill:C.ink}, txt, b.label);
+      el("tspan", {fill:col, "font-weight":700, dx:8}, txt, behind + " behind");
+      el("title", {}, g, `Dependabot branch: ${b.name}, opened ${fmtDay(b.t)}. ${behind} commits behind master on this date.`);
+    });
+
+    // commits
+    const gC = el("g", {});
+    for (const c of commits){
+      if (c.t > now) break;
+      const dot = el("circle", {cx:X(c.t), cy:TRUNK_Y, r: c.bot ? 1.7 : 3.4, fill: c.bot ? C.muted : C.accent, opacity: c.bot ? .55 : 1, stroke: c.bot ? "none" : C.panel, "stroke-width":1}, gC);
+      el("title", {}, dot, `${c.d}  ${c.s}`);
+    }
+    // head
+    el("circle", {cx:head, cy:TRUNK_Y, r:7, fill:"none", stroke:C.accent, "stroke-width":2});
+    el("text", {x:882, y:30, "text-anchor":"end", class:"t", "font-size":22, "font-weight":700}, null, fmtMonth(Math.min(now, END)));
+    const total = commits.filter(c => c.t <= now).length;
+    el("text", {x:882, y:48, "text-anchor":"end", class:"t mut", "font-size":12}, null, `${total} commits on master so far`);
+  }
+
+  function goTo(target, animate){
+    cancelAnimationFrame(raf);
+    const from = shownT;
+    if (!animate || reduce || from === target){ shownT = target; draw(target); return; }
+    const dur = 1900, t0 = performance.now();
+    const tick = now => {
+      const p = clamp01((now - t0)/dur), e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2, 2)/2;
+      shownT = lerp(from, target, e); draw(shownT);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  const steps = [
+    {t: T("2020-07-15"), title: "Meet the trunk",
+     text: "This line is <code>master</code>, the main branch behind this blog. Every dot is a real commit, starting in June 2020. Hover over any dot to see what changed."},
+    {t: T("2020-09-01"), title: "A one-line fix, parked on the side",
+     text: "In July 2020 a bot called Dependabot noticed an outdated library and opened a branch with a one-line security fix. The branch went off to the side, waiting for someone to merge it. Nobody did."},
+    {t: T("2021-09-15"), title: "Then another, and another",
+     text: "Six more fix branches arrived over the next year, each holding a single commit, and each one waited. The color shows how long: green is fresh, amber is getting stale, grey is forgotten."},
+    {t: T("2022-12-31"), title: "Twelve branches, still easy to merge",
+     text: "By the end of 2022 there were twelve. The trunk had gone quiet too, so none of them had fallen far behind. Merging any of them would still have taken a minute."},
+    {t: T("2026-07-15"), title: "The trunk wakes up",
+     text: "In May 2026 the blog came back to life and work started landing on the trunk again. Watch the counters: every new commit on master is one more change those branches don't have."},
+    {t: END, title: "What a long-lived branch really costs",
+     text: () => `Today each of those one-line fixes is ${minBehind} to ${maxBehind} commits behind. The fix itself didn't get any harder; the distance did. Trunk-based development avoids this by never letting work drift: changes go back into the trunk within hours or a day, not years.`}
+  ];
+  return {name: "Branches that never came home", steps,
+    enter(){ shownT = steps[0].t; },
+    render(i, prev, animate){ goTo(steps[i].t, animate && i === prev + 1); },
+    leave(){ cancelAnimationFrame(raf); }};
+})();
+
+/* ======================= SCENE 2 ======================= */
+const S2 = (function(){
+  const day = [
+    {time:"10:16", h:"6d4a7f1", msg:"Add first post, site fixes, and new pages", short:["Add the", "new posts"], st:"fail",
+     text:"The first push of the day. Netlify tries to build the site, and the build fails. Annoying, but useful: the problem shows up right away, while the change is still fresh in mind."},
+    {time:"11:02", h:"6a0a51a", msg:"Fix Netlify build: remove Windows Gemfile.lock, add netlify.toml", short:["Fix Netlify", "build"], st:"fail",
+     text:"A settings file made on a Windows laptop was confusing Netlify's Linux servers. Remove it, push again. Still failing, but now for a different reason. That's progress."},
+    {time:"11:08", h:"ae3ba2a", msg:"Fix Ruby version: add .ruby-version 2.7.8 for Netlify mise compatibility", short:["Fix Ruby", "version"], st:"fail",
+     text:"Six minutes later: tell Netlify which version of Ruby to use. Push. On to the next error."},
+    {time:"11:16", h:"8906f21", msg:"Pin ffi to ~> 1.15.5 for Ruby 2.7 compatibility", short:["Pin one", "library"], st:"fail",
+     text:"Eight minutes later: lock one library to a version that works with that Ruby. Push. Next error."},
+    {time:"11:27", h:"a960091", msg:"Update build command to generate Linux-platform lock file at build time", short:["Linux lock", "file"], st:"fail",
+     text:"Have the build server make its own list of dependencies, so the list matches Linux. Still not there."},
+    {time:"13:10", h:"0f86fad", msg:"Add kramdown-parser-gfm gem required by Jekyll 3.10", short:["Add missing", "gem"], st:"warn",
+     text:"After lunch: add the one missing piece Jekyll needs to read Markdown. The site builds! But the new post isn't on it."},
+    {time:"13:50", h:"58ea7cb", msg:"Fix post visibility: disable paginate_content, add future: true", short:["Fix post", "visibility"], st:"ok",
+     text:"Two settings were hiding posts. Change them, push, and the post is live."},
+    {time:"15:20", h:"443d702", msg:"Test deploy: add test text to resume page", short:["Test", "deploy"], st:"ok",
+     text:"One last tiny edit to prove that changes flow all the way to the live site. They do."}
+  ];
+  const mins = s => { const [h,m] = s.split(":").map(Number); return h*60+m; };
+  const X = i => 112 + i*96;
+  const TY = 150, LY = 246;
+  const ST = {fail:[C.red,"fails"], warn:[C.amber,"builds, no post"], ok:[C.green,"post live"], old:[C.grey,""]};
+
+  function render(i, prev, animate){
+    clear();
+    const n = i; // commits shown = i (step 0 = before any commits)
+    const fresh = animate && i === prev + 1 ? n - 1 : -1;
+    el("text", {x:20, y:32, class:"t", "font-size":20, "font-weight":700}, null, "May 27, 2026");
+    el("text", {x:20, y:50, class:"t mut", "font-size":12}, null, "Every push goes straight to master. Netlify rebuilds the site each time.");
+    el("text", {x:20, y:TY+4, class:"t mut", "font-size":11, "font-weight":600}, null, "master");
+    el("text", {x:8, y:LY+17, class:"t mut", "font-size":11, "font-weight":600}, null, "build result");
+    const lastX = n ? X(n-1) : 70;
+    el("line", {x1:70, x2:Math.max(lastX, 82), y1:TY, y2:TY, stroke:C.accent, "stroke-width":3, "stroke-linecap":"round"});
+    if (n < day.length) el("line", {x1:Math.max(lastX,82), x2:860, y1:TY, y2:TY, stroke:C.line, "stroke-width":3, "stroke-dasharray":"2 7", "stroke-linecap":"round"});
+    // lane background + segments
+    el("rect", {x:70, y:LY, width:790, height:24, rx:6, fill:C.panel2});
+    const segEnd = k => k === day.length-1 ? 860 : X(k+1);
+    el("rect", {x:70, y:LY, width:(n ? X(0) : 860) - 70, height:24, rx:6, fill:ST.old[0], opacity:.5});
+    for (let k = 0; k < n; k++){
+      const d = day[k], [col, lab] = ST[d.st];
+      const g = el("g", {class: k === fresh ? "enter2" : null});
+      el("rect", {x:X(k)+1, y:LY, width:segEnd(k)-X(k)-2, height:24, rx:6, fill:col, opacity:.9}, g);
+      el("text", {x:(X(k)+segEnd(k))/2, y:LY+16, "text-anchor":"middle", class:"t", "font-size":11, "font-weight":700, fill:"#0b1020"}, g, lab);
+    }
+    for (let k = 0; k < n; k++){
+      const d = day[k], x = X(k), isNew = k === fresh;
+      const g = el("g", {class: isNew ? "enter" : null});
+      el("text", {x, y:TY-38, "text-anchor":"middle", class:"t", "font-size":11.5, "font-weight":600}, g, d.short[0]);
+      el("text", {x, y:TY-24, "text-anchor":"middle", class:"t", "font-size":11.5, "font-weight":600}, g, d.short[1]);
+      el("text", {x, y:TY+28, "text-anchor":"middle", class:"t mut m", "font-size":11}, g, d.time);
+      el("line", {x1:x, x2:x, y1:TY+36, y2:LY-4, stroke:C.line, "stroke-dasharray":"2 4"}, g);
+      const dot = el("circle", {cx:x, cy:TY, r:8, fill: isNew ? C.ink : C.accent, stroke:C.panel, "stroke-width":2}, g);
+      el("title", {}, dot, `${d.h}  ${d.time}  ${d.msg}`);
+      if (k > 0){
+        const gap = mins(d.time) - mins(day[k-1].time);
+        const label = gap >= 60 ? `+${Math.floor(gap/60)} h ${gap%60} min` : `+${gap} min`;
+        el("text", {x:(X(k-1)+x)/2, y:TY+14, "text-anchor":"middle", class:"t fnt", "font-size":10}, g, label);
+      }
+      if (isNew && !reduce) el("circle", {cx:x, cy:TY+8, r:5, fill:C.ink, class:"drop"});
+    }
+    if (n){
+      const d = day[n-1];
+      el("text", {x:20, y:318, class:"t fnt", "font-size":11}, null, "Latest commit:");
+      el("text", {x:110, y:318, class:"t m", "font-size":11.5, fill:C.ink}, null, `${d.h}  ${d.msg}`);
+    }
+  }
+  const steps = [{title:"One day on the trunk", text:"May 27, 2026: the blog's first new posts since 2021 are about to go up. There are no side branches today. Every change goes straight onto the trunk, and every push triggers a real build. That build is the test."}]
+    .concat(day.map(d => ({kicker: d.time, title: d.msg, mono: true, text: d.text})))
+    .concat([{title:"Small steps, one question at a time", text:"Eight small commits in about five hours. Each push asked one question, \"does it build now?\", and got an answer within minutes. When the answer was no, there was only one new change to suspect. If all seven fixes had piled up on a branch, they'd have landed in one lump, and if that lump failed, you'd have to untangle which part was wrong."}]);
+  return {name: "One day on the trunk", steps,
+    render(i, prev, animate){ render(Math.min(i, day.length), prev, animate && i <= day.length); }};
+})();
+
+/* ======================= SCENE 3 ======================= */
+const S3 = (function(){
+  const posts = [
+    {d:5, title:"Build a Data Pipeline"},
+    {d:6, title:"Train and Register a Model"},
+    {d:7, title:"Serve a Model as an API"},
+    {d:8, title:"Build a RAG Chatbot"},
+    {d:9, title:"Move Models from SageMaker"}
+  ];
+  const D0 = Date.parse("2026-11-04T00:00:00Z");
+  const DW = 112, X0 = 92;
+  const X = t => X0 + (t - D0)/DAY*DW;
+  const seriesCommit = commits.find(c => c.h === "ee7f2f4");
+  const seriesT = Date.parse("2026-11-05T19:35:05Z");
+  const bots = commits.filter(c => c.bot && c.d >= "2026-11-04" && c.d <= "2026-11-10");
+  // bot commit times (UTC) from git, for placement within each day
+  const botTimes = {"2026-11-04":"19:30","2026-11-05":"19:40","2026-11-06":"19:02","2026-11-07":"17:35","2026-11-08":"17:45","2026-11-09":"22:03","2026-11-10":"19:27"};
+  // visible day per step: step 0 -> Nov 5, ..., step 4 -> Nov 9, step 5 -> Nov 10
+  const stepDay = [5,6,7,8,9,10];
+
+  function render(i, prev, animate){
+    clear();
+    const today = stepDay[i];
+    const isFwd = animate && i === prev + 1;
+    const nowT = Date.parse(`2026-11-${String(today).padStart(2,"0")}T23:59:00Z`);
+    const TY = 52;
+    // day columns
+    for (let d = 4; d <= 10; d++){
+      const x = X(Date.parse(`2026-11-${String(d).padStart(2,"0")}T00:00:00Z`));
+      if (d === today) el("rect", {x, y:16, width:DW, height:66, rx:6, fill:"#1a2235"});
+      el("line", {x1:x, x2:x, y1:TY-8, y2:TY+8, stroke:C.line});
+      el("text", {x:x+DW/2, y:TY+26, "text-anchor":"middle", class: d === today ? "t" : "t fnt", "font-size":11, "font-weight": d === today ? 700 : 400}, null, `Nov ${d}`);
+    }
+    el("text", {x:14, y:TY+4, class:"t mut", "font-size":11, "font-weight":600}, null, "master");
+    el("line", {x1:X0-10, x2:X(nowT), y1:TY, y2:TY, stroke:C.accent, "stroke-width":3, "stroke-linecap":"round"});
+    // bot rebuild dots
+    bots.forEach(b => {
+      const t = Date.parse(`${b.d}T${botTimes[b.d] || "19:00"}:00Z`);
+      if (t > nowT) return;
+      const dot = el("circle", {cx:X(t), cy:TY, r:4, fill:C.muted, stroke:C.panel, "stroke-width":1.5});
+      el("title", {}, dot, `${b.h}  ${b.d}  daily rebuild (bot)`);
+    });
+    // series commit
+    const sx = X(seriesT);
+    const sg = el("g", {class: i === 0 && isFwd ? "enter" : null});
+    el("circle", {cx:sx, cy:TY, r:8, fill:C.accent, stroke:C.panel, "stroke-width":2}, sg);
+    el("text", {x:sx, y:TY-14, "text-anchor":"middle", class:"t m", "font-size":10.5, fill:C.ink}, sg, "ee7f2f4: 5 posts");
+    if (seriesCommit) el("title", {}, sg, `${seriesCommit.h}  ${seriesCommit.s}`);
+
+    // panels
+    const P1 = {x:22, y:104, w:420, h:240}, P2 = {x:458, y:104, w:420, h:240};
+    el("rect", {x:P1.x, y:P1.y, width:P1.w, height:P1.h, rx:10, fill:C.panel2, stroke:C.line});
+    el("text", {x:P1.x+14, y:P1.y+22, class:"t", "font-size":12.5, "font-weight":700}, null, "In the code (merged to master)");
+    el("rect", {x:P2.x, y:P2.y, width:P2.w, height:P2.h, rx:10, fill:C.panel2, stroke:C.line});
+    // browser chrome
+    [0,1,2].forEach(j => el("circle", {cx:P2.x+16+j*12, cy:P2.y+17, r:3.5, fill:C.line}));
+    el("rect", {x:P2.x+56, y:P2.y+8, width:P2.w-70, height:18, rx:9, fill:C.panel});
+    el("text", {x:P2.x+70, y:P2.y+21, class:"t mut", "font-size":11}, null, "henrybernreuter.com");
+
+    posts.forEach((p, k) => {
+      const on = p.d <= today, justOn = isFwd && p.d === today && i > 0;
+      const y = P1.y + 38 + k*39;
+      const g = el("g", {class: i === 0 && isFwd ? "enter" : null, style: i === 0 && isFwd ? `animation-delay:${.15 + k*.08}s` : null});
+      el("rect", {x:P1.x+12, y, width:P1.w-24, height:32, rx:7, fill:C.panel, stroke: justOn || (i===0 && on) ? C.green : C.line}, g);
+      el("text", {x:P1.x+24, y:y+20, class:"t mut m", "font-size":10.5}, g, `Nov ${p.d}`);
+      el("text", {x:P1.x+76, y:y+20, class:"t", "font-size":12}, g, p.title);
+      const px = P1.x+P1.w-62;
+      el("rect", {x:px, y:y+8, width:34, height:16, rx:8, fill: on ? C.green : C.grey}, g);
+      el("circle", {cx: on ? px+26 : px+8, cy:y+16, r:6, fill:C.ink, style: reduce ? null : "transition:cx .3s"}, g);
+      el("text", {x:px-6, y:y+20, "text-anchor":"end", class:"t", "font-size":10, "font-weight":700, fill: on ? C.green : C.faint}, g, on ? "ON" : "OFF");
+    });
+
+    const live = posts.filter(p => p.d <= today).sort((a,b) => b.d - a.d);
+    if (!live.length){
+      el("text", {x:P2.x+P2.w/2, y:P2.y+130, "text-anchor":"middle", class:"t fnt", "font-size":12}, null, "Nothing from this series yet");
+    }
+    live.forEach((p, j) => {
+      const y = P2.y + 38 + j*39, fresh = isFwd && p.d === today;
+      const g = el("g", {class: fresh ? "enter2" : null});
+      el("rect", {x:P2.x+12, y, width:P2.w-24, height:32, rx:7, fill:C.panel, stroke: fresh ? C.green : C.line}, g);
+      el("text", {x:P2.x+24, y:y+20, class:"t", "font-size":12}, g, p.title);
+      el("text", {x:P2.x+P2.w-24, y:y+20, "text-anchor":"end", class:"t mut m", "font-size":10.5}, g, `Nov ${p.d}`);
+    });
+  }
+  const steps = [
+    {kicker:"Nov 5, 2026, 2:35 p.m.", title:"One commit, five posts",
+     text:"A single commit puts the whole five-part Databricks Step by Step series on the trunk at once. Netlify rebuilds the site, but only one post appears: the one dated today. The other four are already merged, just switched off."},
+    {kicker:"Nov 6", title:"Nobody touches the code. The next post goes live.",
+     text:"Every day a scheduled job rebuilds the site (the grey dots on master). The post dated Nov 6 is no longer in the future, so it switches on by itself."},
+    {kicker:"Nov 7", title:"Another rebuild, another post", text:"Same code, new day. The third post switches on."},
+    {kicker:"Nov 8", title:"Still no new commits from a person", text:"The fourth post goes live. The work was finished days ago; only the release is waiting."},
+    {kicker:"Nov 9", title:"The series is complete", text:"The last post switches on. Five releases, one merge."},
+    {kicker:"The trick", title:"Merge it early, switch it on later",
+     text:"This is what makes trunk-based development safe: work can sit on the trunk before it's ready to show, switched off. Big teams call it a feature flag. Here the switch is simply the post's date plus one setting, <code>future: false</code>, which tells the site to hide anything dated in the future."}
+  ];
+  return {name: "Merge early, switch on later", steps, render};
+})();
+
+/* ======================= PLAYER ======================= */
+const scenes = [S1, S2, S3];
+let sc = 0, st = 0, playing = false, timer = 0;
+const $ = id => document.getElementById(id);
+const tabs = $("tabs"), dots = $("dots"), playBtn = $("play");
+
+scenes.forEach((s, k) => {
+  const b = document.createElement("button");
+  b.className = "tab"; b.setAttribute("role","tab"); b.id = "tab"+k;
+  b.innerHTML = `<span class="n">${k+1}</span>${s.name}`;
+  b.addEventListener("click", () => { stop(); show(k, 0, false); });
+  tabs.appendChild(b);
+});
+
+function show(k, i, animate){
+  const prevScene = sc, prevStep = st;
+  if (k !== prevScene && scenes[prevScene].leave) scenes[prevScene].leave();
+  if (k !== prevScene && scenes[k].enter) scenes[k].enter();
+  sc = k; st = i;
+  const s = scenes[k], step = s.steps[i];
+  s.render(i, k === prevScene ? prevStep : -99, animate);
+  const text = typeof step.text === "function" ? step.text() : step.text;
+  $("capKicker").textContent = step.kicker || `Scene ${k+1} of ${scenes.length}`;
+  const title = $("capTitle");
+  title.textContent = step.title;
+  title.className = step.mono ? "mono" : "";
+  $("capText").innerHTML = text;
+  [...tabs.children].forEach((b, j) => { b.setAttribute("aria-selected", j === k); b.tabIndex = j === k ? 0 : -1; });
+  dots.innerHTML = "";
+  s.steps.forEach((_, j) => {
+    const d = document.createElement("button");
+    d.className = "dot" + (j === i ? " on" : j < i ? " done" : "");
+    d.setAttribute("aria-label", `Step ${j+1} of ${s.steps.length}`);
+    if (j === i) d.setAttribute("aria-current", "step");
+    d.addEventListener("click", () => { stop(); show(k, j, false); });
+    dots.appendChild(d);
+  });
+  $("back").disabled = k === 0 && i === 0;
+  const atEnd = k === scenes.length-1 && i === s.steps.length-1;
+  $("next").disabled = atEnd;
+  postHeight();
+}
+function next(animate){
+  const s = scenes[sc];
+  if (st < s.steps.length-1) show(sc, st+1, animate);
+  else if (sc < scenes.length-1) show(sc+1, 0, animate);
+  else { stop(); return false; }
+  return true;
+}
+function back(){
+  if (st > 0) show(sc, st-1, false);
+  else if (sc > 0) show(sc-1, scenes[sc-1].steps.length-1, false);
+}
+function dwell(){
+  const step = scenes[sc].steps[st];
+  const text = (typeof step.text === "function" ? step.text() : step.text).replace(/<[^>]+>/g, "");
+  return Math.min(13000, 3200 + (text.length + step.title.length) * 42);
+}
+function schedule(){ clearTimeout(timer); if (playing) timer = setTimeout(() => { if (next(true)) schedule(); }, dwell()); }
+function play(){
+  const atEnd = sc === scenes.length-1 && st === scenes[sc].steps.length-1;
+  if (atEnd) show(0, 0, false);
+  playing = true; playBtn.textContent = "Pause"; schedule();
+}
+function stop(){ playing = false; clearTimeout(timer); playBtn.textContent = "Play"; }
+playBtn.addEventListener("click", () => playing ? stop() : play());
+$("next").addEventListener("click", () => { next(true); schedule(); });
+$("back").addEventListener("click", () => { back(); schedule(); });
+document.addEventListener("keydown", e => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight"){ next(true); schedule(); }
+  else if (e.key === "ArrowLeft"){ back(); schedule(); }
+});
+tabs.addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.stopPropagation(); e.preventDefault();
+  const k = (sc + (e.key === "ArrowRight" ? 1 : scenes.length-1)) % scenes.length;
+  stop(); show(k, 0, false); $("tab"+k).focus();
+});
+
+/* embedding: standalone vs inside the article's iframe */
+const embedded = window.self !== window.top;
+if (!embedded) document.body.classList.add("standalone");
+function postHeight(){
+  if (embedded) window.parent.postMessage({tbdHeight: Math.ceil(document.documentElement.getBoundingClientRect().height)}, "*");
+}
+if (window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+window.addEventListener("load", postHeight);
+
+const m = /^#s([1-3])-(\d+)$/.exec(location.hash);
+if (m){ const k = +m[1]-1; show(k, Math.min(+m[2]-1, scenes[k].steps.length-1), false); }
+else show(0, 0, false);
+})();
+</script>
+</body>
+</html>
